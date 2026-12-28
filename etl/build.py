@@ -22,9 +22,10 @@ import mlcroissant
 HOME = "https://github.com/seandavi/CancerDataAggregator"
 REPO = "seandavis/cda"
 COMMONS = ("ctdc", "gc", "gdc", "icdc", "idc", "pdc")
-ONE_DRS = "^drs://dg\\.4dfc:[0-9a-fA-F-]{36}$"
+ONE_DRS = "^drs://dg\\.4dfc[:/]([0-9a-f-]{36,})$"
 
-# name: (description, SQL). Order is the order of the dataset card.
+# name: (description, SQL). Order is the order of the dataset card. Rows are sorted for the
+# common lookups: by subject, by project, and files by commons and kind.
 TABLES = {
     "subject": (
         "One row per subject (a patient, or a dog in ICDC), with the commons that hold data on it.",
@@ -35,15 +36,15 @@ TABLES = {
         "One row per clinical observation of a subject. Each row comes from one commons, "
         "and a subject's facts can be spread over several rows.",
         """SELECT * FROM (SELECT subject_id, unnest(observation_columns, recursive := true) FROM s)
-        ORDER BY observation_id_alias""",
+        ORDER BY subject_id, observation_id_alias""",
     ),
     "treatment": (
         "One row per treatment of a subject.",
         """SELECT * FROM (SELECT subject_id, unnest(treatment_columns, recursive := true) FROM s)
-        ORDER BY treatment_id_alias""",
+        ORDER BY subject_id, treatment_id_alias""",
     ),
     "project": (
-        "One row per project, study, program or collection linked to a subject.",
+        "One row per project, study, program or collection.",
         "SELECT * FROM p ORDER BY project_id",
     ),
     "subject_project": (
@@ -60,22 +61,21 @@ TABLES = {
     ),
     "file": (
         "One row per file or, for IDC, per DICOM series.",
-        f"""SELECT * EXCLUDE (drs_uri, subject_id, project_id)
-        REPLACE (file_id::UUID AS file_id),
-        CASE WHEN regexp_matches(drs_uri, '{ONE_DRS}')
-            THEN lower(right(drs_uri, 36))::UUID END AS drs_id,
+        f"""SELECT * EXCLUDE (drs_uri, subject_id, project_id),
+        nullif(regexp_extract(lower(drs_uri), '{ONE_DRS}', 1), '') AS drs_id,
         coalesce(len(string_split(drs_uri, ',')), 0) AS drs_count
-        FROM f ORDER BY file_id_alias""",
+        FROM f ORDER BY file_data_at_gdc DESC, file_data_at_pdc DESC, file_data_at_gc DESC,
+        file_data_at_idc DESC, file_data_at_icdc DESC, category, format, file_id_alias""",
     ),
     "file_subject": (
         "Links files to subjects.",
         """SELECT DISTINCT * FROM (SELECT file_id_alias, unnest(subject_id) AS subject_id FROM f)
-        ORDER BY file_id_alias, subject_id""",
+        ORDER BY subject_id, file_id_alias""",
     ),
     "file_project": (
         "Links files to projects.",
         """SELECT DISTINCT * FROM (SELECT file_id_alias, unnest(project_id) AS project_id FROM f)
-        ORDER BY file_id_alias, project_id""",
+        ORDER BY project_id, file_id_alias""",
     ),
     "source": (
         "The version of each source commons that this CDA release was built from.",
@@ -92,7 +92,7 @@ OURS = {
     "and file_project. Changes between releases.",
     "observation_id_alias": "CDA's internal integer key for this observation.",
     "treatment_id_alias": "CDA's internal integer key for this treatment.",
-    "drs_id": "UUID of the file's DRS object, resolvable at "
+    "drs_id": "Identifier of the file's DRS object, to look up at "
     "https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>. "
     "Missing where CDA lists none or, for an IDC series, several.",
     "drs_count": "Number of DRS objects that CDA lists for this file.",
@@ -119,6 +119,7 @@ def load(con: duckdb.DuckDBPyConnection, raw: Path) -> None:
     con.execute(
         """CREATE TABLE p AS SELECT DISTINCT unnest(project_columns, recursive := true) FROM s"""
     )
+    con.execute(f"INSERT INTO p BY NAME SELECT * FROM read_json({quote(raw / 'projects.jsonl')})")
     con.execute(
         f"""CREATE TABLE r AS SELECT unnest(result, recursive := true)
         FROM read_json({quote(raw / 'release_metadata.json')}, {big})"""
@@ -139,8 +140,7 @@ def check(con: duckdb.DuckDBPyConnection) -> list[str]:
         print(f"{table}: {rows:,} rows, {keys:,} distinct {key}, CDA reports {cda:,}")
         if rows != keys:
             problems.append(f"{table}: {key} is not unique")
-        # CDA has projects without subjects or files; those cannot be reached.
-        if rows != cda and table != "project":
+        if rows != cda:
             problems.append(f"{table}: {rows} rows, CDA reports {cda}")
     if one("SELECT count(DISTINCT file_id_alias) FROM file") != one("SELECT count(*) FROM file"):
         problems.append("file: file_id_alias is not unique")
@@ -292,6 +292,9 @@ WHERE subject_data_at_gdc AND subject_data_at_pdc AND subject_data_at_idc;
 - IDC rows in `file` are DICOM series. CDA lists a DRS object for every image in a series;
   this copy keeps only their number (`drs_count`). In IDC's public buckets, `file_id` is the
   name of the folder that holds the series.
+- Not every file has an `access` value. It is missing for GDC index files (BAI, TBI), which GDC
+  lists only under their parent file, and for all CTDC files.
+- In `file_id`, GC and CTDC identifiers have the prefix `dg.4DFC/`.
 - CDA's `mutation` table is not included. The Genomic Data Commons serves those data.
 """
 

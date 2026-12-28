@@ -81,7 +81,9 @@ test_that("the published release opens from the cache", {
         release <- cda_con("2026-12", cache = cache)
         DBI::dbDisconnect(release)
     }
-    expect_error(cda_con("1999-01", cache = cache), "Could not download")
+    suppressWarnings(
+        expect_error(cda_con("1999-01", cache = cache), "Could not download")
+    )
 })
 
 DBI::dbDisconnect(con)

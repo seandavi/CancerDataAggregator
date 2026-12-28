@@ -65,9 +65,9 @@
    "@id": "project.parquet",
    "name": "project.parquet",
    "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/project.parquet",
-   "contentSize": "1780 B",
+   "contentSize": "1822 B",
    "encodingFormat": "application/vnd.apache.parquet",
-   "sha256": "5d51ea1665a4e032f41bca1018e42ccd7e4018a4d302711d01298e21b385f782"
+   "sha256": "ed29b64c229a121a8b97e63253cee02df2561b5db1174308102482c70d985e45"
   },
   {
    "@type": "cr:FileObject",
@@ -92,27 +92,27 @@
    "@id": "file.parquet",
    "name": "file.parquet",
    "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/file.parquet",
-   "contentSize": "3871 B",
+   "contentSize": "4110 B",
    "encodingFormat": "application/vnd.apache.parquet",
-   "sha256": "89a711ae10f56a344cae4d2fa3f1148c3eedca18c4b1a56135dbb8ffdecdc98d"
+   "sha256": "e3a37c06505cf9a985b22ec134c5613e51528d1543826f5cea4d013d5a009eb8"
   },
   {
    "@type": "cr:FileObject",
    "@id": "file_subject.parquet",
    "name": "file_subject.parquet",
    "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/file_subject.parquet",
-   "contentSize": "467 B",
+   "contentSize": "468 B",
    "encodingFormat": "application/vnd.apache.parquet",
-   "sha256": "bb6cef7d065f63495c2401c889d9b624f0f2cb07990e07832749b238442e994c"
+   "sha256": "c692ed1e1760abf5a457465e7259c08a41fbf1074cf7daf53b38f4affed678b4"
   },
   {
    "@type": "cr:FileObject",
    "@id": "file_project.parquet",
    "name": "file_project.parquet",
    "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/file_project.parquet",
-   "contentSize": "510 B",
+   "contentSize": "526 B",
    "encodingFormat": "application/vnd.apache.parquet",
-   "sha256": "d0600686a807a590617502be3845c1ae4cf7b6adbcac0aac7b5f48af663cc873"
+   "sha256": "d8ada259439820790e7b70b0ccb181b03fb2fc859730a49d5c3efea55ccc18a8"
   },
   {
    "@type": "cr:FileObject",
@@ -828,7 +828,7 @@
    "@type": "cr:RecordSet",
    "@id": "project",
    "name": "project",
-   "description": "One row per project, study, program or collection linked to a subject.",
+   "description": "One row per project, study, program or collection.",
    "field": [
     {
      "@type": "cr:Field",
@@ -1385,7 +1385,7 @@
      "@type": "cr:Field",
      "@id": "file/drs_id",
      "name": "drs_id",
-     "description": "UUID of the file's DRS object, resolvable at https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>. Missing where CDA lists none or, for an IDC series, several.",
+     "description": "Identifier of the file's DRS object, to look up at https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>. Missing where CDA lists none or, for an IDC series, several.",
      "dataType": "sc:Text",
      "source": {
       "fileObject": {

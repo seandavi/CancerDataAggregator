@@ -134,6 +134,8 @@ This package does not download the files. What you need depends on the commons:
 - **GDC:** `file_id` is the GDC file UUID, which GenomicDataCommons and the GDC
   Data Transfer Tool take. Index files (BAI, TBI) are the exception. GDC lists
   them under their parent file, and CDA gives them no `access` value.
+- **GC and CTDC:** `file_id` starts with `dg.4DFC/`. `drs_id` is the same
+  identifier without it.
 - **IDC:** each row is a DICOM series, and `file_id` is the name of its folder in
   IDC's public buckets. `drs_id` is missing when a series has several images.
 - **Any commons:** `drs_id` can be looked up at

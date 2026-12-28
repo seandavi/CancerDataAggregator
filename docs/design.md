@@ -30,9 +30,13 @@ The cost is an ETL to run for each CDA release.
 - **File tables are opt-in** (`files = TRUE`), because they are much larger than the rest.
 - **Files are linked by `file_id_alias`**, CDA's integer key. Repeating the `file_id` UUIDs
   in each link table would cost far more space.
-- **IDC's DRS lists are reduced to a count.** They hold about 50 random UUIDs per series,
+- **IDC's DRS lists are reduced to a count.** They hold 58.7 million random UUIDs,
   and `file_id` already names the series folder in IDC's public buckets
   ([experiment](../experiments/2026-12-28-identifiers/README.md)).
+- **Rows are sorted for lookups:** links by subject or project, files by commons, category
+  and format. Compared with CDA's own order, `file` is 7% smaller and finding a category about
+  30% faster, and `file_subject` is 40% smaller.
+- **CDA's identifiers are kept as they are**, including 3,228 broken ones from GC.
 - **`mutation` is left out.** GDC already serves it.
 - **No downloads of data files.** Packages such as GenomicDataCommons take the identifiers.
 

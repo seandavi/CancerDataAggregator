@@ -6,8 +6,8 @@
 
     uv run etl/extract.py OUT_DIR
 
-Writes OUT_DIR/{subject,file}/<first id>.jsonl.gz, release_metadata.json and
-columns.json. Rerun after an interruption: finished pieces are kept.
+Writes OUT_DIR/{subject,file}/<first id>.jsonl.gz, projects.jsonl (projects that
+have files but no subjects), release_metadata.json and columns.json. Rerun after an interruption: finished pieces are kept.
 
 The API pages with LIMIT/OFFSET and no ORDER BY, so offset pages are not
 guaranteed to be disjoint. Ranges of `<table>_id_alias` are.
@@ -24,6 +24,10 @@ from pathlib import Path
 API = "https://cda.datacommons.cancer.gov"
 COMMONS = ("ctdc", "gc", "gdc", "icdc", "idc", "pdc")
 STEP = 10_000
+PROJECT = [
+    "project_id", "project_type", "project_name", "project_short_name",
+    *(f"project_data_at_{c}" for c in COMMONS),
+]
 ADD = {
     "subject": [
         "observation_id_alias", "diagnosis", "stage", "grade", "morphology",
@@ -33,8 +37,7 @@ ADD = {
         "treatment_id_alias", "treatment_type", "therapeutic_agent",
         "treatment_anatomic_site",
         *(f"treatment_data_at_{c}" for c in COMMONS),
-        "project_id", "project_type", "project_name", "project_short_name",
-        *(f"project_data_at_{c}" for c in COMMONS),
+        *PROJECT,
         "upstream_source", "upstream_field", "upstream_id",
     ],
     "file": ["subject_id", "project_id"],
@@ -98,6 +101,26 @@ def pull(table: str, out: Path) -> None:
         print(f"{table} {got}/{want} {time.time() - t0:.0f}s", flush=True)
 
 
+def rows(folder: Path):
+    for piece in sorted(folder.glob("*.jsonl.gz")):
+        with gzip.open(piece, "rt") as f:
+            yield from map(json.loads, f)
+
+
+def pull_file_projects(out: Path) -> None:
+    known = {p["project_id"] for r in rows(out / "subject") for p in r["project_columns"]}
+    missing = {p for r in rows(out / "file") for p in r["project_id"]} - known
+    found = []
+    for project in sorted(missing):
+        r = call("/data/file?limit=1", {
+            "MATCH_ALL": [f"project_id = {project}"], "ADD_COLUMNS": PROJECT,
+            "COLLATE_RESULTS": True,
+        })
+        found += [p for p in strip(r["result"][0])["project_columns"] if p["project_id"] == project]
+    (out / "projects.jsonl").write_text("".join(json.dumps(p) + "\n" for p in found))
+    print(f"{len(found)} projects without subjects")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("out", type=Path)
@@ -114,6 +137,7 @@ def main() -> None:
     (out / "columns.json").write_text(json.dumps(call("/columns/")))
     for table in ADD:
         pull(table, out / table)
+    pull_file_projects(out)
     if call("/release_metadata/") != release:
         raise SystemExit("CDA changed release during the pull; start again")
     (out / "COMPLETE").touch()  # build.py requires it

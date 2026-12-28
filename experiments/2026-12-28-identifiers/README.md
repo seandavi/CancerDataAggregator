@@ -14,9 +14,15 @@
 
 - The cases are 25 random subjects with data in GDC, PDC and IDC.
 - **Index files:** GDC lists them under their parent file, not in its file search.
-  They were the only GDC files without a match, and CDA gives them no `access`.
-- **DRS UUIDs** equal `file_id` for the GDC and PDC files, but not for GC.
-- **IDC series** list one DRS object per image, about 50 for each series. The
+  They were the only GDC files without a match. In the full table, CDA gives no
+  `access` to exactly the GDC index files (533,137) and all CTDC files (57,660).
+- **DRS UUIDs** equal the UUID in `file_id` in every commons but IDC. GC and CTDC
+  write `file_id` with the prefix `dg.4DFC/`.
+- **3,228 GC files have broken identifiers.** All are in dbGaP study phs002790
+  (CCDI Molecular Characterization Initiative). They share the UUID
+  `31f0f8c7-8416-4660-a205-daa7a6cbfb`, cut short and followed by a running number.
+  None of 6 tried resolved, with or without the extra digits.
+- **IDC series** list one DRS object per image: 58.7 million in all. The
   folder makes that list redundant, so the snapshot keeps only the count.
 
 ## Why do some stages have no diagnosis beside them?

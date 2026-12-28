@@ -68,7 +68,8 @@ FILES = [
     ("idc", [4], "DICOM", "Magnetic Resonance", "open", 30_000_000, 2),
     ("gc", [4], "FASTQ", "Sequencing Reads", "controlled", 5_000_000_000, 1),
     ("icdc", [7], "VCF", "Variant Calls", "open", 1_000_000, 1),
-    ("ctdc", [8], "PDF", None, "controlled", 200_000, 0),
+    ("ctdc", [8], "PDF", None, None, 200_000, 0),
+    ("gc", [], "CSV", None, "open", 10_000, 1),
 ]
 
 
@@ -86,6 +87,11 @@ def project(commons: str) -> dict:
         "project_name": f"Invented {commons.upper()} project",
         "project_short_name": f"EX-{commons.upper()}", **at("project", [commons]),
     }
+
+
+# Like caNanoLab in CDA, a project that has files but no subjects.
+FILES_ONLY = {**project("gc"), "project_id": "GC.example.files-only", "project_name": "Invented GC project without subjects",
+              "project_short_name": "EX-GC-FILES"}
 
 
 def subjects() -> list[dict]:
@@ -131,14 +137,14 @@ def files() -> list[dict]:
         uris = [f"drs://dg.4dfc:{uuid(drs + i)}" for i in range(count)]
         drs += count
         rows.append({
-            "file_id": uuid(n), "file_crdc_id": None,
+            "file_id": ("dg.4DFC/" if commons in ("gc", "ctdc") else "") + uuid(n), "file_crdc_id": None,
             "file_name": None if commons == "idc" else f"example_{n:02d}.{form.lower()}",
             "file_description": None, "drs_uri": ",".join(uris) or None, "access": access,
             "size": size, "format": form, "file_type": None, "category": category,
             **at("file", [commons]), "file_data_source_count": 1, "file_id_alias": n,
             "anatomic_site": ["lung"] if n == 1 else [], "tumor_vs_normal": ["tumor"],
             "subject_id": [sid(s) for s in who],
-            "project_id": [f"{commons.upper()}.example.project"],
+            "project_id": [f"{commons.upper()}.example.project" if who else FILES_ONLY["project_id"]],
         })
     return rows
 
@@ -147,7 +153,7 @@ def main() -> None:
     tables = {"subject": subjects(), "file": files()}
     counts = {
         **{t: len(rows) for t, rows in tables.items()}, "observation": len(OBSERVATIONS),
-        "treatment": len(TREATMENTS), "project": len(COMMONS),
+        "treatment": len(TREATMENTS), "project": len(COMMONS) + 1,
     }
     release = [
         {"cda_table": t, "data_source": "CDA", "data_source_version": "Example",
@@ -161,6 +167,7 @@ def main() -> None:
             (raw / table / "0.jsonl.gz").write_bytes(
                 gzip.compress("\n".join(map(json.dumps, rows)).encode())
             )
+        (raw / "projects.jsonl").write_text(json.dumps(FILES_ONLY) + "\n")
         (raw / "release_metadata.json").write_text(json.dumps({"result": release}))
         (raw / "columns.json").write_text(json.dumps(call("/columns/")))
         build(raw, OUT, release="example")
