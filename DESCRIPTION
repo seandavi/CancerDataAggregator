@@ -36,6 +36,7 @@ Suggests:
     MultiAssayExperiment,
     org.Hs.eg.db,
     quarto,
+    reshape2,
     S4Vectors,
     SummarizedExperiment,
     testthat (>= 3.0.0)
