@@ -37,4 +37,5 @@ articles:
       - CancerDataAggregator
       - crdc
       - kidney
+      - cohorts
       - bioconductor

@@ -31,8 +31,8 @@ tibble with columns \code{source}, \code{version} and \code{extraction_date}.
 \code{cda_tables()} lists the tables of an open release and \code{cda_columns()} their
 columns, with CDA's descriptions. \code{cda_tbl()} opens a table for dplyr:
 filters and joins run in DuckDB, and \code{\link[dplyr:collect]{dplyr::collect()}} brings the result
-into R. \code{cda_release()} gives the version of each source commons that the
-release was built from.
+into R. \code{cda_release()} gives the version of the CDA release and of each source
+commons that it was built from.
 }
 \details{
 A subject can have many rows in \code{observation}. Each row comes from one
@@ -45,7 +45,7 @@ cda_tables(con)
 cda_columns(con, "subject")
 cda_release(con)
 
-# Subjects with both genomic and imaging data
+# Subjects with records in both the genomic and the imaging commons
 cda_tbl(con, "subject") |>
     dplyr::filter(subject_data_at_gdc, subject_data_at_idc) |>
     dplyr::collect()

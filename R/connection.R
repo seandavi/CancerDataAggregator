@@ -1,10 +1,13 @@
 #' Open a CDA release
 #'
-#' `cda_con()` opens a snapshot of the CDA tables as an in-memory DuckDB
-#' database with one view per table. The first use of a release downloads its
-#' Parquet files from <https://huggingface.co/datasets/seandavis/cda>; later
-#' uses read them from a cache and work offline. Every file is checked against
-#' the snapshot's checksums.
+#' `cda_con()` opens a local copy of one release of NCI's Cancer Data
+#' Aggregator (CDA), ready for [cda_tbl()] and the other functions. The first
+#' use of a release downloads it, and later uses work offline.
+#'
+#' The tables are Parquet files from
+#' <https://huggingface.co/datasets/seandavis/cda>. They are kept in a cache and
+#' checked against the release's checksums each time. The result is an in-memory
+#' DuckDB database with one view per table.
 #'
 #' The snapshots are unofficial copies, made from CDA's public API.
 #' `cda_example()` gives the path to a small snapshot that comes with the

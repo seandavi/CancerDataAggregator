@@ -7,8 +7,10 @@
 \title{Query NCI Cancer Data Aggregator metadata across commons}
 \description{
 The National Cancer Institute (NCI) keeps the data of its large cancer
-studies in several repositories, or \emph{data commons}: genomic data in one,
-proteomic data in another, images in a third. The same patient is often in
+studies in several repositories, together called the Cancer Research Data
+Commons (CRDC). Genomic data are in the Genomic Data Commons (GDC),
+proteomic data in the Proteomic Data Commons (PDC), images in the Imaging
+Data Commons (IDC), and there are others. The same patient is often in
 several of them, under different identifiers. NCI's Cancer Data Aggregator
 (CDA) links those records.
 
@@ -37,6 +39,8 @@ results.
 \section{Before you analyze}{
 
 \itemize{
+\item A subject is one CDA record. Most are patients, but some are mice, cell
+lines or laboratory controls.
 \item CDA collects values from its sources, and spellings differ. Look at the
 values first, for example with
 \code{cda_tbl(con, "observation") |> dplyr::count(stage, sort = TRUE)}.
@@ -54,6 +58,7 @@ them all.
 \item \code{vignette("CancerDataAggregator")}: getting started
 \item \code{vignette("crdc")}: the commons, their names and how CDA links them
 \item \code{vignette("kidney")}: RNA and protein in kidney cancer
+\item \code{vignette("cohorts")}: dogs, scans and other questions
 \item \code{vignette("bioconductor")}: from CDA to Bioconductor objects
 }
 }
@@ -68,8 +73,11 @@ for the package.
 \examples{
 con <- cda_con(path = cda_example())
 cda_tables(con)
+
+# Subjects with records in both the genomic and the proteomic commons
 cda_tbl(con, "subject") |>
-    dplyr::filter(subject_data_at_gdc, subject_data_at_pdc)
+    dplyr::filter(subject_data_at_gdc, subject_data_at_pdc) |>
+    dplyr::collect()
 DBI::dbDisconnect(con)
 
 }

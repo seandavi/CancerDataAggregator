@@ -3,8 +3,8 @@
 #' `cda_tables()` lists the tables of an open release and `cda_columns()` their
 #' columns, with CDA's descriptions. `cda_tbl()` opens a table for dplyr:
 #' filters and joins run in DuckDB, and [dplyr::collect()] brings the result
-#' into R. `cda_release()` gives the version of each source commons that the
-#' release was built from.
+#' into R. `cda_release()` gives the version of the CDA release and of each source
+#' commons that it was built from.
 #'
 #' A subject can have many rows in `observation`. Each row comes from one
 #' commons, and a diagnosis and a stage on different rows may not describe the
@@ -25,7 +25,7 @@
 #' cda_columns(con, "subject")
 #' cda_release(con)
 #'
-#' # Subjects with both genomic and imaging data
+#' # Subjects with records in both the genomic and the imaging commons
 #' cda_tbl(con, "subject") |>
 #'     dplyr::filter(subject_data_at_gdc, subject_data_at_idc) |>
 #'     dplyr::collect()
@@ -89,6 +89,8 @@ cda_release <- function(con) {
 #' @param con A connection from [cda_con()], opened with `files = TRUE`.
 #' @param subjects A lazy table with a column `subject_id`, such as a filtered
 #'     `cda_tbl(con, "subject")`, or a character vector of subject identifiers.
+#'     A lazy table must come from `con` itself. For subjects from another
+#'     connection or a collected table, pass the identifiers.
 #'
 #' @return A lazy table with one row per subject and file: `subject_id`, then
 #'     the columns of `file`. A file that covers several of the subjects

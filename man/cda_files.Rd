@@ -10,7 +10,9 @@ cda_files(con, subjects)
 \item{con}{A connection from \code{\link[=cda_con]{cda_con()}}, opened with \code{files = TRUE}.}
 
 \item{subjects}{A lazy table with a column \code{subject_id}, such as a filtered
-\code{cda_tbl(con, "subject")}, or a character vector of subject identifiers.}
+\code{cda_tbl(con, "subject")}, or a character vector of subject identifiers.
+A lazy table must come from \code{con} itself. For subjects from another
+connection or a collected table, pass the identifiers.}
 }
 \value{
 A lazy table with one row per subject and file: \code{subject_id}, then
