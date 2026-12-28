@@ -9,10 +9,11 @@ vignette: >
 The National Cancer Institute (NCI) stores its large cancer studies in several
 *data commons*, together called the Cancer Research Data Commons (CRDC). The
 Genomic Data Commons (GDC) holds sequencing results. The Proteomic Data Commons
-(PDC) holds protein measurements. NCI's Cancer Data Aggregator (CDA) records
-which patient is which across them. See `vignette("crdc")` for the full list.
+(PDC) holds protein measurements. NCI's Cancer Data Aggregator (CDA) links the
+records of one person or animal across them. See `vignette("crdc")` for the
+full list.
 
-CDA holds *descriptions*: tables of patients and files. An analysis needs
+CDA holds *descriptions*: tables of subjects and files. An analysis needs
 *measurements*: numbers for each gene in each tumor. This article goes from one
 to the other. It builds the standard containers of
 [Bioconductor](https://doi.org/10.1038/nmeth.3252), a project that develops R
@@ -40,54 +41,46 @@ wrong data. R will not complain.
 A
 [`SummarizedExperiment`](https://doi.org/10.18129/B9.bioc.SummarizedExperiment)
 holds all three together. The matrices are its *assays*, the gene table is its
-`rowData`, and the sample table is its `colData`. When you subset the object,
-all three are subset together.
+`rowData`, and the sample table is its `colData`. When you subset the object, all three are subset together.
 
-One study often runs several kinds of measurement, and not on exactly the same
-samples. A
+One study often runs several kinds of measurement, not all on the same samples.
+A
 [`MultiAssayExperiment`](https://doi.org/10.1158/0008-5472.CAN-17-0344)
-(Ramos et al. 2017) holds several experiments and records which column of each
-belongs to which patient.
+(Ramos et al. 2017) holds several such objects, its *experiments*, and records
+which column of each belongs to which patient.
+
+**Assays** are matrices with the same rows and columns, such as read counts and
+a rescaled copy of them. **Experiments** may differ in both, such as RNA and
+protein.
 
 ## Subjects, samples and what links them
 
-CDA's unit is the **subject**: a patient, or a dog. A column of an assay is a
-**sample**, or an **aliquot**, which is a portion of a sample that went into one
-measurement. One subject can give several samples: a tumor, a second piece of
-the same tumor, and normal tissue.
+CDA's unit is the **subject**: a record that CDA links across commons. It is
+usually a patient, but it can be a dog, a mouse, a cell line or a laboratory
+control. A column of an assay is a **sample**, or an **aliquot**, which is a
+portion of a sample that went into one measurement. One patient can give several
+samples, such as tumor and normal tissue.
 
 So something must say which column belongs to which subject. The CDA tables in
-this package have no sample table. CDA records that a file belongs to a subject,
+this package have no sample table. They say that a file belongs to a subject,
 and whether it came from tumor or normal tissue, but not which sample it came
-from. (CDA's mutation table, which this package leaves out, does carry sample
-barcodes.) The sample identifiers come from the source commons.
-
-The figure shows where each part of the final object comes from.
+from. The sample identifiers come from the source commons.
 
 ![Where each part of a `MultiAssayExperiment` comes from. Solid arrows start at
-CDA. Dashed arrows carry what only the source commons
-know.](figures/cda-to-bioc.svg){fig-alt="The CDA tables subject, observation and
-subject_upstream feed colData, one row per patient. The source table feeds
-metadata. CDA file identifiers lead to data files in the commons, which give the
-assays. Sample and aliquot identifiers from the commons give the column names
-in the sampleMap."}
-
-The same in a table:
-
-| From | What it holds | Where it goes |
-|---|---|---|
-| CDA `subject` | one row per subject | `colData` |
-| CDA `observation` | several rows per subject | `colData`, after collapsing |
-| CDA `subject_upstream` | identifiers at each commons | `colData` |
-| CDA `file`, `file_subject` | file identifiers | used to download data |
-| Commons sample records | sample and aliquot identifiers | column names, `sampleMap` |
-| Commons data files | the numbers | assays |
-| CDA `source` | version of each commons | `metadata()` |
+CDA. Dashed arrows carry what only the source commons know. The packaged protein
+matrix was fetched by PDC study
+identifier.](figures/cda-to-bioc.svg){fig-alt="The CDA tables subject,
+observation and subject_upstream feed colData, one row per patient. The source
+table feeds metadata. CDA file identifiers lead to GDC data files, and the PDC
+study identifier leads to the PDC protein matrix. These give the experiments,
+each holding one or more assays. Sample identifiers from the commons give the
+column names in the sampleMap."}
 
 ## The data in this article
 
-We query CDA live. The call below opens release 2026-12. It downloads about
-12 MB the first time and uses your cache after that.
+We query a fixed copy of CDA release 2026-12 on your computer. The call below
+opens it. It downloads about 12 MB the first time and uses your cache after
+that.
 
 ```{r}
 #| label: setup
@@ -102,7 +95,7 @@ con <- cda_con("2026-12")
 The measurements come with the package, so that this article builds without
 large downloads. `inst/scripts/make-kidney-data.R` made them from open data at
 GDC and PDC. They cover only part of the genome: the genes of two metabolic
-pathways, a few known kidney cancer genes, and a random set of other genes.
+pathways, a few known kidney cancer genes, and 1,000 genes drawn at random.
 
 ```{r}
 #| label: kidney
@@ -114,8 +107,8 @@ kidney <- readRDS(system.file(
 str(kidney, max.level = 1)
 ```
 
-The list holds a table of samples, a table of genes, and three matrices with one
-row per gene and one column per sample.
+The list holds tables of samples and genes, three matrices (genes by samples),
+and a record of where they came from.
 
 ## Step 1: one row per patient
 
@@ -138,8 +131,12 @@ c(in_study = nrow(members), in_packaged_data = length(ids))
 stopifnot(ids %in% members$subject_id)
 ```
 
-The study has more subjects than the packaged data, which keep only clear cell
-samples that have both RNA and protein. We continue with those patients.
+The study has `r nrow(members)` subjects, and not all are patients.
+`r sum(grepl("QC|NCI7|Pooled", setdiff(members$subject_id, ids)))` of them are
+laboratory controls, with names that contain `QC`, `NCI7` or `Pooled Sample`.
+The packaged data keeps only tumor and normal kidney samples that PDC labels as
+clear cell carcinoma cases and that have both RNA and protein. Its
+`r length(ids)` subjects are patients, and we call them that from here on.
 
 ### Several records per patient
 
@@ -158,7 +155,7 @@ commons <- toupper(sub("observation_data_at_", "", at))
 observation$commons <- commons[max.col(as.matrix(observation[at]))]
 ```
 
-Here is everything CDA holds about one patient.
+Here are selected clinical fields from one patient's observation rows.
 
 ```{r}
 #| label: one-patient
@@ -177,13 +174,14 @@ observation |>
 ```
 
 `GC` is the General Commons and `IDC` the Imaging Data Commons. Most cells are
-empty, and four different diagnoses appear. An object for analysis needs one row per patient, so we have to decide
-what to keep.
+empty, and four different diagnoses appear. An object for analysis needs one
+row per patient, so we have to decide what to keep.
 
 First, count how often the rows of a patient disagree.
 
 ```{r}
 #| label: conflicts
+#| code-fold: true
 clinical <- c(
     "diagnosis",
     "stage",
@@ -218,13 +216,11 @@ here. Diagnosis, age and vital status do. The diagnoses differ by commons:
 table(observation$diagnosis, observation$commons)
 ```
 
-These are mostly the same fact at different levels of detail: a neoplasm, a
-renal cell carcinoma, a clear cell adenocarcinoma. "Epithelial tumor, benign"
-does not fit with the others. It appears only in GC records. We cannot tell from
-CDA what it refers to, so we keep it where a reader can see it.
-
-The extra anatomic sites, such as `"chest"`, come from IDC records. IDC holds
-images, so they may be regions that appear in a scan. CDA does not say.
+Three labels fit one tumor described in more or less detail: a neoplasm, a renal
+cell carcinoma, a clear cell adenocarcinoma. CDA does not say that the rows
+describe the same tumor. "Epithelial tumor, benign" does not fit with the
+others. It appears only in GC records, and we cannot tell from CDA what it
+refers to. So we keep every label.
 
 ### The choices
 
@@ -232,21 +228,26 @@ images, so they may be regions that appear in a scan. CDA does not say.
 |---|---|---|
 | diagnosis, stage, grade, sex | keep every distinct value | nothing is hidden |
 | vital status | `"dead"` if any record says so | a death is not undone |
-| age | the value in the GDC record | one source, one value here |
-| every age, every status | kept in extra columns | conflicts stay visible |
+| age and its year | from the GDC record; `NA` if GDC gives several | no silent choice |
+| all ages and statuses | kept in extra columns | conflicts stay visible |
 
-These rules suit this cohort. Another question may need others. For example, a
-study of age at first diagnosis needs to know which record is the diagnosis, and
-CDA does not mark that.
+These rules suit this cohort. Another question may need others. The age is the
+**age at that observation**. It is not necessarily the age at diagnosis, because
+CDA does not mark which record is the diagnosis.
 
 `all_values()` puts the distinct values of a column into one string, separated
-by semicolons. Then `dplyr::summarise()` applies the rules.
+by semicolons. `only_value()` returns a value only if there is exactly one.
+Then `dplyr::summarise()` applies the rules.
 
 ```{r}
 #| label: collapse
 all_values <- function(x) {
     x <- sort(unique(x[!is.na(x)]))
     if (length(x)) paste(x, collapse = "; ") else NA_character_
+}
+only_value <- function(x) {
+    x <- unique(x[!is.na(x)])
+    if (length(x) == 1L) x else x[NA_integer_]
 }
 
 patients <- observation |>
@@ -255,8 +256,12 @@ patients <- observation |>
         stage = all_values(stage),
         grade = all_values(grade),
         sex = all_values(sex),
-        age = as.numeric(all_values(age_at_observation[commons == "GDC"])),
+        age_gdc = only_value(age_at_observation[commons == "GDC"]),
+        age_gdc_year = only_value(year_of_observation[
+            commons == "GDC" & !is.na(age_at_observation)
+        ]),
         age_all_records = all_values(age_at_observation),
+        # comes first: the next line overwrites vital_status
         vital_status_all_records = all_values(vital_status),
         vital_status = dplyr::if_else(
             any(vital_status %in% "dead"),
@@ -267,8 +272,8 @@ patients <- observation |>
     )
 ```
 
-Order matters inside `summarise()`. `vital_status_all_records` comes first,
-because the next line replaces `vital_status` with the collapsed value.
+The number of patients without a single GDC age is
+`r sum(is.na(patients$age_gdc))`, so the rule changes nothing in this cohort.
 
 Is the vital status rule reasonable? The `subject` table has a separate field
 for the cause of death. We compare the two.
@@ -299,12 +304,13 @@ both <- patients$vital_status_all_records == "alive; dead"
 
 Of the `r sum(both)` patients listed both ways,
 `r sum(both & !is.na(patients$cause_of_death))` have a cause of death, which
-supports reading them as dead. One possible reason for the two values is that
-the records were made at different times. CDA gives no date for a status, so we
-cannot check that.
+supports reading them as dead. CDA gives no date for a status, so we cannot tell
+why the records differ.
 
-For age we can check. If two records give different ages only because they were
-made in different years, then year minus age is the same for both.
+CDA computes an age as the year of the observation minus the year of birth. So
+year minus age should give the same birth year on every row of a patient. We
+check that these derived fields are consistent. `spread` is how far the implied
+birth years of a patient differ.
 
 ```{r}
 #| label: ages
@@ -318,10 +324,11 @@ observation |>
     dplyr::count(several_ages = ages > 1, spread)
 ```
 
-`spread` is how far year minus age differs within a patient, in years. It is 0
-or 1 for everyone, including the patients with several ages. So an age means
-little without its year. CDA also warns that commons may mask or shift such
-values.
+The birth years agree for all but one patient, who is off by one. That includes
+patients with several ages: their ages come with different years. This is a
+consistency check, not independent evidence about when a patient was seen. CDA
+also warns that commons may mask or shift years. For a question about time, use
+the clinical dates at the source.
 
 ### Identifiers at the commons
 
@@ -351,8 +358,6 @@ patients <- patients |>
 dplyr::glimpse(patients)
 ```
 
-There is now one row per patient.
-
 ## Step 2: a `DataFrame`
 
 Bioconductor uses its own table class, `DataFrame`, from the S4Vectors package.
@@ -362,7 +367,7 @@ so we use the CDA `subject_id`.
 ```{r}
 #| label: dataframe
 patient_data <- S4Vectors::DataFrame(patients, row.names = patients$subject_id)
-patient_data[1:3, c("diagnosis", "stage", "age", "vital_status")]
+patient_data[1:3, c("diagnosis", "stage", "age_gdc", "vital_status")]
 ```
 
 The packaged sample table was built with PDC's case identifiers. They should
@@ -376,10 +381,400 @@ stopifnot(identical(
 ))
 ```
 
-## Step 3: fetching RNA counts from GDC
+## Step 3: one `SummarizedExperiment` per data type
 
-This step shows how the RNA counts are obtained. The code is not run when this
-article is built. We ran it on CDA release 2026-12 and describe the results.
+### RNA
+
+Two assays share the same genes and samples. **Counts** are the number of reads
+for each gene. **TPM** (transcripts per million) rescales them by gene length
+and sequencing depth. `rowData` describes the genes, and `colData` the samples.
+
+```{r}
+#| label: rna
+samples <- kidney$samples
+gene_data <- S4Vectors::DataFrame(kidney$genes, row.names = kidney$genes$symbol)
+
+rna <- SummarizedExperiment(
+    assays = list(counts = kidney$rna_counts, tpm = kidney$rna_tpm),
+    rowData = gene_data,
+    colData = S4Vectors::DataFrame(
+        samples[c(
+            "sample_id",
+            "subject_id",
+            "tissue",
+            "rna_file_id",
+            "rna_library_size"
+        )],
+        row.names = samples$sample_id
+    )
+)
+rna
+```
+
+### Protein
+
+PDC reports each protein as a **log2 ratio** to a pooled reference sample. Zero
+means the same level as the pool, 1 means twice as much, and -1 half as much.
+To show that column names may differ between experiments, we name these columns
+by their PDC aliquot identifiers.
+
+```{r}
+#| label: protein
+ratios <- kidney$protein_log2_ratio
+colnames(ratios) <- samples$protein_aliquot_id
+
+protein <- SummarizedExperiment(
+    assays = list(log2_ratio = ratios),
+    rowData = gene_data,
+    colData = S4Vectors::DataFrame(
+        samples[c("sample_id", "subject_id", "tissue", "protein_aliquot_id")],
+        row.names = samples$protein_aliquot_id
+    )
+)
+protein
+```
+
+The two matrices have the same size and gene names, because the script that made
+the data arranged them that way. They still belong in separate objects:
+
+- A row means something else: RNA from a gene, or the protein made from it.
+- A column is a different aliquot, with its own identifier and file.
+- With your own downloads, rows and columns will rarely line up.
+
+### What a missing value means
+
+Some protein values are missing. Here is how many, and how the RNA level
+compares between genes with and without gaps.
+
+```{r}
+#| label: missing
+gaps <- rowSums(is.na(assay(protein))) > 0
+median_tpm <- apply(assay(rna, "tpm"), 1, median)
+c(
+    percent_values_missing = 100 * mean(is.na(assay(protein))),
+    percent_genes_with_gaps = 100 * mean(gaps),
+    median_tpm_with_gaps = median(median_tpm[gaps]),
+    median_tpm_complete = median(median_tpm[!gaps])
+) |>
+    round(1)
+```
+
+A missing value means that no ratio was reported for that protein in that
+sample. It does **not** mean the protein is absent, and it is not zero. Here the
+study measured samples in batches with tandem mass tags (TMT), a way to measure
+several samples in one run. Gaps grow as such batches are combined
+([Brenes et al. 2019](https://doi.org/10.1074/mcp.RA119.001472)).
+
+Here, genes with at least one missing ratio had a lower median RNA level,
+`r round(median(median_tpm[gaps]), 1)` TPM against
+`r round(median(median_tpm[!gaps]), 1)`. This is an association. It does not
+show why a value is missing. Keeping only complete proteins would favor more
+highly expressed genes here.
+
+## Step 4: join them
+
+A `MultiAssayExperiment` takes three things:
+
+1. `experiments`: the named objects from step 3.
+2. `colData`: **one row per patient**, the table from step 2.
+3. `sampleMap`: **one row per column of each experiment**, saying whose it is.
+
+The `sampleMap` has three columns. `assay` names the *experiment*, despite its
+name. `primary` is a row name of `colData`, and `colname` is a column name in
+that experiment. Matrices in one experiment, such as counts and TPM, share the
+same `sampleMap` rows.
+
+```{r}
+#| label: mae
+sample_map <- S4Vectors::DataFrame(
+    assay = factor(rep(c("RNA", "protein"), each = nrow(samples))),
+    primary = rep(samples$subject_id, 2),
+    colname = c(colnames(rna), colnames(protein))
+)
+
+mae <- MultiAssayExperiment(
+    experiments = list(RNA = rna, protein = protein),
+    colData = patient_data,
+    sampleMap = sample_map
+)
+mae
+```
+
+Here are the `sampleMap` rows of one patient.
+
+```{r}
+#| label: sample-map
+sampleMap(mae)[sampleMap(mae)$primary == "CPTAC.C3L-00004", ]
+```
+
+Tumor and normal are **separate columns** that point to the same patient. The
+figure draws these four rows.
+
+![One patient has one row in `colData` and four experiment columns: tumor and normal,
+for RNA and for protein. The `sampleMap` connects
+them.](figures/mae-links.svg){fig-alt="One colData row for patient
+CPTAC.C3L-00004. Four sampleMap rows point from that patient to two RNA columns
+and two protein columns, one tumor and one normal in each."}
+
+The `colData` of the whole object describes patients: stage, sex, vital status.
+The `colData` of an experiment describes its columns: tumor or normal, file
+identifier. A patient with both samples would have no single tumor-or-normal
+value.
+
+## Step 5: what this buys
+
+### Subset by a clinical value
+
+`mae$stage` reads a column of the patient table. In `mae[genes, patients, ]`,
+the second position picks patients. All experiments follow.
+
+A patient with two stages would read `"Stage II; Stage III"`, and the filter
+below would miss them. So first assert that no patient has two.
+
+```{r}
+#| label: by-stage
+stopifnot(n_values$stage <= 1)
+advanced <- mae[, mae$stage %in% c("Stage III", "Stage IV"), ]
+rbind(
+    all = c(patients = nrow(colData(mae)), lengths(colnames(mae))),
+    advanced = c(
+        patients = nrow(colData(advanced)),
+        lengths(colnames(advanced))
+    )
+)
+```
+
+Patients and the columns of both experiments shrank together. Patient
+identifiers work the same way:
+
+```{r}
+#| label: by-id
+two <- mae[, c("CPTAC.C3L-00004", "CPTAC.C3L-00010"), ]
+colnames(two)
+```
+
+### Patients with every data type
+
+Every sample in the packaged data has both RNA and protein. Real downloads are
+rarely that tidy. To see what happens then, we *pretend* that protein was
+measured in tumors only.
+
+```{r}
+#| label: partial
+normal <- protein$tissue == "normal"
+partial <- MultiAssayExperiment(
+    experiments = list(RNA = rna, protein = protein[, !normal]),
+    colData = patient_data,
+    sampleMap = sample_map[
+        !sample_map$colname %in% colnames(protein)[normal],
+    ]
+)
+table(complete.cases(partial))
+matched <- intersectColumns(partial)
+rbind(
+    before = lengths(colnames(partial)),
+    after = lengths(colnames(matched))
+)
+```
+
+`complete.cases()` is `TRUE` for a patient who has data in every experiment.
+`intersectColumns()` keeps the columns of those patients. It matches
+**patients, not samples**. The RNA experiment keeps
+`r ncol(matched[["RNA"]])` columns, against `r ncol(matched[["protein"]])` for
+protein: a patient with tumor protein is complete, so their normal RNA stays. To
+pair RNA and protein sample by sample, match on `sample_id` as well.
+
+Back to the full object, these are the patients with a tumor and a normal
+sample, who can serve as their own control:
+
+```{r}
+#| label: paired
+paired <- intersect(
+    rna$subject_id[rna$tissue == "tumor"],
+    rna$subject_id[rna$tissue == "normal"]
+)
+length(paired)
+```
+
+### One gene across everything
+
+`longForm()` turns the object into a long table, with one row per value and the
+patient beside it. It takes the **first assay** of each experiment unless you set
+its argument `i`. Here that is `counts` for RNA, not TPM. We pick *CA9*. Its protein, carbonic anhydrase IX, is found
+in most clear cell kidney tumors
+([Bui et al. 2003](https://pubmed.ncbi.nlm.nih.gov/12576453/)).
+
+```{r}
+#| label: long
+long <- longForm(mae["CA9", , ], colDataCols = "stage") |>
+    as.data.frame()
+head(long, 4)
+```
+
+So `value` holds read counts in the RNA rows and log2 ratios in the protein
+rows. For plotting, we add each column's tissue. We also turn counts
+into log2 counts per million (CPM), which adjusts for how deeply each sample was
+sequenced. Step 7 explains the formula.
+
+```{r}
+#| label: ca9-data
+#| code-fold: true
+column_info <- rbind(
+    data.frame(
+        assay = "RNA",
+        colname = colnames(rna),
+        tissue = rna$tissue,
+        library_size = rna$rna_library_size
+    ),
+    data.frame(
+        assay = "protein",
+        colname = colnames(protein),
+        tissue = protein$tissue,
+        library_size = NA
+    )
+)
+ca9 <- long |>
+    dplyr::mutate(colname = as.character(colname)) |>
+    dplyr::left_join(column_info, by = c("assay", "colname")) |>
+    dplyr::mutate(
+        value = dplyr::if_else(
+            assay == "RNA",
+            log2((value + 0.5) / (library_size + 1) * 1e6),
+            value
+        ),
+        panel = dplyr::if_else(
+            assay == "RNA",
+            "RNA (log2 counts per million)",
+            "Protein (log2 ratio to pool)"
+        )
+    )
+```
+
+The plot shows every sample. A line joins the two samples of a patient, so you
+can see whether the change from normal to tumor holds patient by patient.
+
+```{r}
+#| label: ca9-plot
+#| code-fold: true
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-cap: >
+#|   CA9 RNA and protein in normal kidney tissue and tumors. Each point is a
+#|   sample. Gray lines join samples of the same patient. The two panels have
+#|   different units, so do not compare their heights.
+#| fig-alt: >
+#|   Two panels, RNA and protein. In each, tumor points lie mostly well above
+#|   normal points, and most patient lines rise from normal to tumor.
+ggplot2::ggplot(ca9, ggplot2::aes(tissue, value)) +
+    ggplot2::geom_line(
+        ggplot2::aes(group = primary),
+        color = "gray60",
+        alpha = 0.5,
+        na.rm = TRUE
+    ) +
+    ggplot2::geom_point(
+        ggplot2::aes(color = tissue, shape = tissue),
+        size = 1.8,
+        na.rm = TRUE
+    ) +
+    ggplot2::scale_color_manual(
+        values = c(normal = "#0072B2", tumor = "#D55E00")
+    ) +
+    ggplot2::facet_wrap(~panel, scales = "free_y") +
+    ggplot2::labs(x = NULL, y = "Expression", color = NULL, shape = NULL) +
+    ggplot2::theme_bw(base_size = 12) +
+    ggplot2::theme(legend.position = "bottom")
+```
+
+This shows a difference between tumor and normal tissue in one cohort. It is not
+a statistical test, and it says nothing about whether *CA9* predicts outcome.
+
+## Step 6: record where the data came from
+
+CDA identifiers such as `subject_id` can change between releases, and commons
+revise their data. So store the versions **inside the object**, where they
+travel with it.
+
+The CDA release dates the *descriptions*. It does not date the measurements,
+which were fetched from GDC and PDC separately. `kidney$provenance` records
+that: the retrieval date, the GDC release, the PDC study, how genes were chosen
+and which sample was excluded.
+
+```{r}
+#| label: provenance
+metadata(mae) <- list(
+    cda_release = "2026-12",
+    cda_sources = cda_release(con),
+    cda_project_id = dplyr::pull(study, project_id),
+    measurements = kidney$provenance,
+    package_version = as.character(
+        utils::packageVersion("CancerDataAggregator")
+    )
+)
+str(metadata(mae)$measurements)
+metadata(mae)$cda_sources
+DBI::dbDisconnect(con)
+```
+
+`colData` and the experiments already hold the subject, case, file and aliquot
+identifiers. Use the commons identifiers if a later CDA release renames a
+subject. `saveRDS(mae, "kidney_mae.rds")` keeps it all in one file.
+
+## Step 7: before you test for differences
+
+With counts in a `SummarizedExperiment`, the usual tools for differential
+expression apply: [DESeq2](https://doi.org/10.1186/s13059-014-0550-8)
+(Love et al. 2014), or edgeR and
+[limma](https://doi.org/10.1093/nar/gkv007) (Ritchie et al. 2015). For the
+protein log ratios, `limma::lmFit()` accepts missing values. Tumor and normal
+pairs from the same patient are not independent, so include the patient in the
+model.
+
+**A caution about the packaged genes.** Methods for counts must estimate how
+deeply each sample was sequenced. The genes here are a selection that includes
+two pathways chosen because they may differ between tumor and normal. Do not use this subset to
+normalize a differential expression analysis. Build the object from all genes,
+as in the next section.
+
+`rna_library_size` holds each sample's total count over **all** genes, taken
+before the selection. The chunk shows why that matters.
+
+```{r}
+#| label: library-size
+#| code-fold: true
+subset_total <- colSums(assay(rna, "counts"))
+data.frame(
+    tissue = rna$tissue,
+    share_in_subset = subset_total / rna$rna_library_size
+) |>
+    dplyr::summarise(
+        median_share = round(median(share_in_subset), 3),
+        .by = tissue
+    )
+```
+
+The selected genes take a slightly different share of the reads in tumor and
+normal samples. Dividing by the subset's own total would build that difference
+into the data. Instead, divide by the full library size. This formula for log2 CPM is the
+one used by the voom method
+([Law et al. 2014](https://doi.org/10.1186/gb-2014-15-2-r29)):
+
+```{r}
+#| label: log-cpm
+assay(rna, "log_cpm") <- log2(t(
+    (t(assay(rna, "counts")) + 0.5) / (rna$rna_library_size + 1) * 1e6
+))
+assayNames(rna)
+```
+
+The object now has a third assay. `limma::voom()` and `edgeR::DGEList()` both
+take a `lib.size` argument, where you can pass `rna$rna_library_size`.
+
+## Use your own GDC files
+
+This section is optional. It shows how to get RNA counts from GDC and build a
+`SummarizedExperiment` from them. The code is not run when this article is
+built. We ran it on CDA release 2026-12 and report the results.
 
 ### Finding the files
 
@@ -420,20 +815,8 @@ record the workflow. Use these clues together:
 - `access` is `"open"`.
 - The file name ends in `rna_seq.augmented_star_gene_counts.tsv`.
 
-The `file_type` column would seem the obvious clue, but in release 2026-12 it
-holds numbers, not names. CDA's live API returns the same numbers. We looked up
-a sample of GDC files of each code. Apart from index files, which GDC's file
-search does not list, each code matched one GDC `data_type`. For example:
-
-| `file_type` in CDA | `data_type` at GDC |
-|---|---|
-| `2348` | Gene Expression Quantification |
-| `2353` | Isoform Expression Quantification |
-| `2384` | Splice Junction Quantification |
-| `2391` | miRNA Expression Quantification |
-
-CDA does not document these numbers, so do not rely on them staying the same.
-Also, one data type can cover several formats, such as single cell count files.
+Do not rely on `file_type`. In release 2026-12 it holds numeric codes that CDA
+does not document.
 
 ### Asking GDC about the files
 
@@ -481,9 +864,9 @@ sample identifier is what pairs them.
 
 Do not assume one file per patient and tissue. For the 100 patients of the
 packaged data, the same search found 265 files. Some patients have several tumor
-samples. A few files were sequenced from a pool of two or three tumor samples,
-and GDC then lists all of them. CDA's `tumor_vs_normal` agreed with GDC's tissue
-type for all 265 files. The packaged data leaves such pools out.
+samples. Six files were sequenced from a pool of two or three samples, and GDC
+then lists all of them. The packaged data leaves such pools out. CDA's
+`tumor_vs_normal` agreed with GDC's tissue type for all 265 files.
 
 ### Downloading and assembling
 
@@ -528,355 +911,7 @@ The result had 60,660 genes and 2 samples, and the last line returned `TRUE`.
 We keep GDC's gene identifier with its version suffix as the row name, because
 some identifiers repeat without it.
 
-## Step 4: one `SummarizedExperiment` per data type
-
-### RNA
-
-Two assays share the same genes and samples. **Counts** are the number of reads
-for each gene. **TPM** (transcripts per million) rescales them by gene length
-and sequencing depth. `rowData` describes the genes, and `colData` the samples.
-
-```{r}
-#| label: rna
-samples <- kidney$samples
-gene_data <- S4Vectors::DataFrame(kidney$genes, row.names = kidney$genes$symbol)
-
-rna <- SummarizedExperiment(
-    assays = list(counts = kidney$rna_counts, tpm = kidney$rna_tpm),
-    rowData = gene_data,
-    colData = S4Vectors::DataFrame(
-        samples[c(
-            "sample_id",
-            "subject_id",
-            "tissue",
-            "rna_file_id",
-            "rna_library_size"
-        )],
-        row.names = samples$sample_id
-    )
-)
-rna
-```
-
-The printout lists the two assays and the columns of `rowData` and `colData`.
-
-### Protein
-
-PDC reports each protein as a **log2 ratio** to a pooled reference sample. Zero
-means the same level as the pool, 1 means twice as much, and -1 half as much.
-To show that column names may differ between experiments, we name these columns
-by their PDC aliquot identifiers.
-
-```{r}
-#| label: protein
-ratios <- kidney$protein_log2_ratio
-colnames(ratios) <- samples$protein_aliquot_id
-
-protein <- SummarizedExperiment(
-    assays = list(log2_ratio = ratios),
-    rowData = gene_data,
-    colData = S4Vectors::DataFrame(
-        samples[c("sample_id", "subject_id", "tissue", "protein_aliquot_id")],
-        row.names = samples$protein_aliquot_id
-    )
-)
-protein
-```
-
-The two matrices have the same size and gene names, because the script that made
-the data arranged them that way. They still belong in separate objects:
-
-- A row means something else: RNA from a gene, or the protein made from it.
-- A column is a different aliquot, with its own identifier and file.
-- The units differ. Assays in one object should describe the same rows and
-  columns.
-- With your own downloads, the two will rarely line up.
-
-### What a missing value means
-
-Some protein values are missing. Here is how many, and how the RNA level
-compares between genes with and without gaps.
-
-```{r}
-#| label: missing
-gaps <- rowSums(is.na(assay(protein))) > 0
-median_tpm <- apply(assay(rna, "tpm"), 1, median)
-c(
-    percent_values_missing = 100 * mean(is.na(assay(protein))),
-    percent_genes_with_gaps = 100 * mean(gaps),
-    median_tpm_with_gaps = median(median_tpm[gaps]),
-    median_tpm_complete = median(median_tpm[!gaps])
-) |>
-    round(1)
-```
-
-A missing value means that no ratio was reported for that protein in that
-sample. It does **not** mean the protein is absent, and it is not zero. Here the
-study measured samples in batches with tandem mass tags (TMT), a way to measure
-several samples in one run. Gaps grow as such batches are combined
-([Brenes et al. 2019](https://doi.org/10.1074/mcp.RA119.001472)). 
-The gaps are not random. Genes with gaps have a median RNA level of
-`r round(median(median_tpm[gaps]), 1)` TPM, against
-`r round(median(median_tpm[!gaps]), 1)` for genes without. Keeping only complete
-proteins would favor highly expressed genes.
-
-## Step 5: join them
-
-A `MultiAssayExperiment` takes three things:
-
-1. `experiments`: the named objects from step 4.
-2. `colData`: **one row per patient**, the table from step 2.
-3. `sampleMap`: **one row per assay column**, saying whose it is.
-
-The `sampleMap` has three columns. `assay` names the experiment, `primary` is a
-row name of `colData`, and `colname` is a column name in that experiment.
-
-```{r}
-#| label: mae
-sample_map <- S4Vectors::DataFrame(
-    assay = factor(rep(c("RNA", "protein"), each = nrow(samples))),
-    primary = rep(samples$subject_id, 2),
-    colname = c(colnames(rna), colnames(protein))
-)
-
-mae <- MultiAssayExperiment(
-    experiments = list(RNA = rna, protein = protein),
-    colData = patient_data,
-    sampleMap = sample_map
-)
-mae
-```
-
-The object lists two experiments. Here are the `sampleMap` rows of one patient.
-
-```{r}
-#| label: sample-map
-sampleMap(mae)[sampleMap(mae)$primary == "CPTAC.C3L-00004", ]
-```
-
-Tumor and normal are **separate columns** that point to the same patient. The
-figure draws these four rows.
-
-![One patient has one row in `colData` and four assay columns: tumor and normal,
-for RNA and for protein. The `sampleMap` connects
-them.](figures/mae-links.svg){fig-alt="One colData row for patient
-CPTAC.C3L-00004. Four sampleMap rows point from that patient to two RNA columns
-and two protein columns, one tumor and one normal in each."}
-
-It matters what goes where:
-
-| | `colData` of the whole object | `colData` of one experiment |
-|---|---|---|
-| One row per | patient | column (sample or aliquot) |
-| Holds | stage, sex, vital status | tumor or normal, file identifier |
-
-Tumor or normal is a property of a sample. If you put it in the patient table,
-a patient with both would have no single answer.
-
-## Step 6: what this buys
-
-### Subset by a clinical value
-
-`mae$stage` reads a column of the patient table. In `mae[genes, patients, ]`,
-the second position picks patients. All experiments follow.
-
-```{r}
-#| label: by-stage
-advanced <- mae[, mae$stage %in% c("Stage III", "Stage IV"), ]
-rbind(
-    all = c(patients = nrow(colData(mae)), lengths(colnames(mae))),
-    advanced = c(
-        patients = nrow(colData(advanced)),
-        lengths(colnames(advanced))
-    )
-)
-```
-
-Patients and the columns of both experiments shrank together. Patient
-identifiers work the same way:
-
-```{r}
-#| label: by-id
-two <- mae[, c("CPTAC.C3L-00004", "CPTAC.C3L-00010"), ]
-colnames(two)
-```
-
-### Patients with every data type
-
-Every sample in the packaged data has both RNA and protein. Real downloads are
-rarely that tidy. To see what happens then, we *pretend* that protein was
-measured in tumors only.
-
-```{r}
-#| label: partial
-normal <- protein$tissue == "normal"
-partial <- MultiAssayExperiment(
-    experiments = list(RNA = rna, protein = protein[, !normal]),
-    colData = patient_data,
-    sampleMap = sample_map[
-        !sample_map$colname %in% colnames(protein)[normal],
-    ]
-)
-table(complete.cases(partial))
-matched <- intersectColumns(partial)
-rbind(
-    before = lengths(colnames(partial)),
-    after = lengths(colnames(matched))
-)
-```
-
-`complete.cases()` is `TRUE` for a patient who has data in every experiment.
-`intersectColumns()` keeps the columns of those patients. Note that it matches
-**patients, not samples**. The RNA experiment still has normal samples although
-no normal protein is left. To pair RNA and protein sample by sample, match on
-`sample_id` as well.
-
-Back to the full object, these are the patients with a tumor and a normal
-sample, who can serve as their own control:
-
-```{r}
-#| label: paired
-paired <- intersect(
-    rna$subject_id[rna$tissue == "tumor"],
-    rna$subject_id[rna$tissue == "normal"]
-)
-length(paired)
-```
-
-### One gene across everything
-
-`longForm()` turns the object into a long table, with one row per value and the
-patient beside it. We pick *CA9*. Its protein, carbonic anhydrase IX, is found
-in most clear cell kidney tumors
-([Bui et al. 2003](https://pubmed.ncbi.nlm.nih.gov/12576453/)).
-
-```{r}
-#| label: long
-long <- longForm(mae["CA9", , ], colDataCols = "stage") |>
-    as.data.frame()
-head(long, 4)
-```
-
-The column `value` holds read counts for the RNA rows and log2 ratios for the
-protein rows. For plotting, we add each column's tissue. We also turn counts
-into log2 counts per million (CPM), which adjusts for how deeply each sample was
-sequenced. Step 9 explains the formula.
-
-```{r}
-#| label: ca9-data
-column_info <- rbind(
-    data.frame(
-        assay = "RNA",
-        colname = colnames(rna),
-        tissue = rna$tissue,
-        library_size = rna$rna_library_size
-    ),
-    data.frame(
-        assay = "protein",
-        colname = colnames(protein),
-        tissue = protein$tissue,
-        library_size = NA
-    )
-)
-ca9 <- long |>
-    dplyr::mutate(colname = as.character(colname)) |>
-    dplyr::left_join(column_info, by = c("assay", "colname")) |>
-    dplyr::mutate(
-        value = dplyr::if_else(
-            assay == "RNA",
-            log2((value + 0.5) / (library_size + 1) * 1e6),
-            value
-        ),
-        panel = dplyr::if_else(
-            assay == "RNA",
-            "RNA (log2 counts per million)",
-            "Protein (log2 ratio to pool)"
-        )
-    )
-```
-
-The plot shows every sample. A line joins the two samples of a patient, so you
-can see whether the change from normal to tumor holds patient by patient.
-
-```{r}
-#| label: ca9-plot
-#| fig-width: 8
-#| fig-height: 4.5
-#| fig-cap: >
-#|   CA9 RNA and protein in normal kidney tissue and tumors. Each point is a
-#|   sample. Gray lines join samples of the same patient. The two panels have
-#|   different units.
-#| fig-alt: >
-#|   Two panels, RNA and protein. In each, tumor points lie mostly well above
-#|   normal points, and most patient lines rise from normal to tumor.
-ggplot2::ggplot(ca9, ggplot2::aes(tissue, value)) +
-    ggplot2::geom_line(
-        ggplot2::aes(group = primary),
-        color = "gray60",
-        alpha = 0.5,
-        na.rm = TRUE
-    ) +
-    ggplot2::geom_point(
-        ggplot2::aes(color = tissue, shape = tissue),
-        size = 1.8,
-        na.rm = TRUE
-    ) +
-    ggplot2::scale_color_manual(
-        values = c(normal = "#0072B2", tumor = "#D55E00")
-    ) +
-    ggplot2::facet_wrap(~panel, scales = "free_y") +
-    ggplot2::labs(x = NULL, y = "Expression", color = NULL, shape = NULL) +
-    ggplot2::theme_bw(base_size = 12) +
-    ggplot2::theme(legend.position = "bottom")
-```
-
-In numbers, with the count of missing values:
-
-```{r}
-#| label: ca9-summary
-ca9 |>
-    dplyr::summarise(
-        samples = dplyr::n(),
-        missing = sum(is.na(value)),
-        median = round(median(value, na.rm = TRUE), 2),
-        .by = c(assay, tissue)
-    ) |>
-    knitr::kable()
-```
-
-This shows a difference between tumor and normal tissue in one cohort. It is not
-a statistical test, and it says nothing about whether *CA9* predicts outcome.
-
-## Step 7: record where the data came from
-
-CDA identifiers such as `subject_id` can change between releases, and commons
-revise their data. Six months from now, "the CPTAC kidney data" may not mean the
-same numbers. So store the versions **inside the object**, where they travel
-with it when you save it or send it to someone.
-
-```{r}
-#| label: provenance
-metadata(mae) <- list(
-    cda_release = "2026-12",
-    cda_sources = cda_release(con),
-    cda_project_id = dplyr::pull(study, project_id),
-    pdc_study = "PDC000127",
-    rna_values = "GDC STAR - Counts, unstranded counts and TPM",
-    protein_values = "PDC log2 ratio to a pooled reference",
-    package_version = as.character(
-        utils::packageVersion("CancerDataAggregator")
-    )
-)
-metadata(mae)$cda_sources
-DBI::dbDisconnect(con)
-```
-
-The identifiers are already inside: `subject_id` and the commons case
-identifiers in `colData`, file and aliquot identifiers in each experiment. The
-commons identifiers are the ones to use when a later CDA release renames
-something. `saveRDS(mae, "kidney_mae.rds")` keeps it all in one file.
-
-## Step 8: which container for which data
+## Which container for which data
 
 CRDC holds much more than RNA and protein. This table is a starting point. We
 checked that each function exists in the current release of its package. We did
@@ -895,63 +930,21 @@ not try them all on CRDC files.
 | Single cell, 10x matrix files (GDC) | `SingleCellExperiment` | unpack, then `DropletUtils::read10xCounts()` |
 | Single cell, loom files (GDC) | `LoomExperiment` | `LoomExperiment::import()` |
 | Spatial, a few raw files (GC) | `SpatialExperiment` | after Space Ranger processing, `VisiumIO::TENxVisium()` |
-| Radiology images, DICOM (IDC, CTDC) | none | no Bioconductor reader found; CRAN has [oro.dicom](https://cran.r-project.org/package=oro.dicom) |
-| Slide images, SVS or DICOM (GDC, IDC) | none | no Bioconductor reader found |
+| Radiology images, DICOM (IDC, CTDC) | `AnnotatedImage` | `RBioFormats::read.image()`; on CRAN, [oro.dicom](https://cran.r-project.org/package=oro.dicom) |
+| Slide images, SVS (GDC) or DICOM (IDC) | `AnnotatedImage`, `ImageArray` | `RBioFormats::read.image()`, `ImageArray::ImageArray()` |
 | Dogs (ICDC, IDC) | as above | gene annotation: `org.Cf.eg.db` |
+
+[RBioFormats](https://bioconductor.org/packages/RBioFormats) and
+[ImageArray](https://bioconductor.org/packages/ImageArray) rely on the
+Bio-Formats library for such files, and it lists
+[SVS](https://bio-formats.readthedocs.io/en/stable/formats/aperio-svs-tiff.html)
+and DICOM among its formats. This gets you pixels. We did not test it on CRDC
+files, or check that it assembles CT slices into a volume.
 
 DICOM is the standard format for medical images. MAF and VCF are text formats
 for variants, IDAT is Illumina's raw array format, and SVS is a slide scanner
 format. ICDC is the Integrated Canine Data Commons, and CTDC the Clinical and
 Translational Data Commons.
-
-## Step 9: where to go next
-
-With counts in a `SummarizedExperiment`, the usual tools for differential
-expression apply: [DESeq2](https://doi.org/10.1186/s13059-014-0550-8)
-(Love et al. 2014), or edgeR and
-[limma](https://doi.org/10.1093/nar/gkv007) (Ritchie et al. 2015). For the
-protein log ratios, `limma::lmFit()` accepts missing values. Tumor and normal
-pairs from the same patient are not independent, so include the patient in the
-model.
-
-**A caution about the packaged genes.** Methods for counts must estimate how
-deeply each sample was sequenced. The genes here are a selection that includes
-two pathways which differ between tumor and normal. Do not use this subset to
-normalize a differential expression analysis. Build the object from all genes,
-as in step 3.
-
-`rna_library_size` holds each sample's total count over **all** genes, taken
-before the selection. The chunk shows why that matters.
-
-```{r}
-#| label: library-size
-subset_total <- colSums(assay(rna, "counts"))
-data.frame(
-    tissue = rna$tissue,
-    share_in_subset = subset_total / rna$rna_library_size
-) |>
-    dplyr::summarise(
-        median_share = round(median(share_in_subset), 3),
-        .by = tissue
-    )
-```
-
-The selected genes take a different share of the reads in tumor and normal
-samples. Dividing by the subset's own total would build that difference into the
-data. Instead, divide by the full library size. This formula for log2 CPM is the
-one used by the voom method
-([Law et al. 2014](https://doi.org/10.1186/gb-2014-15-2-r29)):
-
-```{r}
-#| label: log-cpm
-assay(rna, "log_cpm") <- log2(t(
-    (t(assay(rna, "counts")) + 0.5) / (rna$rna_library_size + 1) * 1e6
-))
-assayNames(rna)
-```
-
-The object now has a third assay. `limma::voom()` and `edgeR::DGEList()` both
-take a `lib.size` argument, where you can pass `rna$rna_library_size`.
 
 ## References
 
