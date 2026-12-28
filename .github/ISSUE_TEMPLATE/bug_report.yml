@@ -1,0 +1,25 @@
+name: Bug report
+description: An error or a wrong result from the package
+labels: [bug]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Code that shows the problem
+      description: If you can, use the example snapshot, `cda_con(cda_example())`.
+      render: r
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: session
+    attributes:
+      label: sessionInfo()
+      render: text
+    validations:
+      required: true

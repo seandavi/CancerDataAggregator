@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it and the Cancer Data Aggregator.
+type: software
+title: 'CancerDataAggregator: Query NCI Cancer Data Aggregator Metadata Across Commons'
+authors:
+  - family-names: Davis
+    given-names: Sean
+    email: seandavi@gmail.com
+    orcid: https://orcid.org/0000-0002-8991-6458
+license: MIT
+url: https://seandavi.github.io/CancerDataAggregator/
+repository-code: https://github.com/seandavi/CancerDataAggregator

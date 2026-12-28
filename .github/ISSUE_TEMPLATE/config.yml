@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/seandavi/CancerDataAggregator/discussions
+    about: Usage questions, ideas and examples of what you did with the data.
+  - name: CDA documentation
+    url: https://cda.readthedocs.io/en/latest/
+    about: CDA's website, API and source data are run by NCI, not by this project.
