@@ -31,6 +31,9 @@ UUID column, because prefixes differ between sources.
 
 ## R functions
 
+Written so far, for a local snapshot directory: `cda_con()`, `cda_tables()`,
+`cda_columns()` and `cda_tbl()`. The full proposal:
+
 `cda_con()`, `cda_release()`, `cda_tables()`, `cda_columns()`, `cda_tbl()`,
 `cda_subjects()`, `cda_files()`. No downloads or loading at first; packages
 such as GenomicDataCommons take the identifiers.

@@ -1,0 +1,37 @@
+Package: CancerDataAggregator
+Title: Query NCI Cancer Data Aggregator Metadata Across Commons
+Version: 0.99.0
+Authors@R: c(
+    person("Sean", "Davis", email = "seandavi@gmail.com",
+        role = c("aut", "cre"), comment = c(ORCID = "0000-0002-8991-6458")),
+    person("National Cancer Institute", role = "fnd",
+        comment = "Grant U24CA289073"))
+Description: An unofficial client for the metadata in the Cancer Data
+    Aggregator (CDA) of the National Cancer Institute, which links subjects
+    across the data commons of the Cancer Research Data Commons, such as the
+    Genomic, Proteomic and Imaging Data Commons. Snapshots of the CDA tables,
+    stored as Parquet files, are queried locally through DuckDB with dplyr or
+    SQL. Each snapshot holds one CDA release, so that results can be
+    reproduced later. The package handles metadata only, not data files.
+License: MIT + file LICENSE
+URL: https://seandavi.github.io/CancerDataAggregator/,
+    https://github.com/seandavi/CancerDataAggregator
+BugReports: https://github.com/seandavi/CancerDataAggregator/issues
+Depends: R (>= 4.5.0)
+Imports:
+    DBI,
+    dbplyr,
+    dplyr,
+    duckdb (>= 1.5.6),
+    tibble
+Suggests:
+    quarto,
+    testthat (>= 3.0.0)
+VignetteBuilder: quarto
+SystemRequirements: Quarto command line tools
+    (https://github.com/quarto-dev/quarto-cli)
+biocViews: Software, DataImport, ThirdPartyClient
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2

@@ -1,0 +1,24 @@
+name: Data question
+description: A value, link or count in a CDA table looks wrong or unclear
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: Some problems come from CDA or a source commons. We will point you to the right place.
+  - type: textarea
+    id: question
+    attributes:
+      label: What did you find?
+      description: Name the table, the columns, and an example `subject_id` if there is one. Don't include controlled-access data.
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: CDA release
+      placeholder: December 2026
+  - type: textarea
+    id: query
+    attributes:
+      label: Query you ran
+      render: r

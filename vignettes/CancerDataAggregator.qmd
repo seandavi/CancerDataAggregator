@@ -1,0 +1,126 @@
+---
+title: "Getting started with CancerDataAggregator"
+vignette: >
+  %\VignetteIndexEntry{Getting started with CancerDataAggregator}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+The National Cancer Institute's
+[Cancer Data Aggregator](https://cda.readthedocs.io/en/latest/) (CDA) links subjects across six commons of the Cancer Research Data Commons. It
+can answer questions such as "which patients have genomic, proteomic *and*
+imaging data?"
+
+This package queries a **snapshot** of the CDA tables: a directory of Parquet
+files taken from one CDA release. It is not an official NCI product.
+
+::: {.callout-note}
+There is no CDA snapshot to download yet. This guide uses a small example that
+comes with the package. It has the layout of the real tables, but **its subjects
+are invented**.
+:::
+
+## Installation
+
+```{r}
+#| label: install
+#| eval: false
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("seandavi/CancerDataAggregator")
+```
+
+## Open a snapshot
+
+```{r}
+#| label: open
+library(CancerDataAggregator)
+con <- cda_con(cda_example())
+cda_tables(con)
+```
+
+`cda_columns()` lists the columns of one table, or of all of them.
+
+```{r}
+#| label: columns
+cda_columns(con, "observation")
+```
+
+## Find subjects across commons
+
+The `subject` table has one yes/no column for each commons. `cda_tbl()` opens a
+table for dplyr. The work runs in DuckDB until `dplyr::collect()` brings the
+result into R.
+
+```{r}
+#| label: across
+in_three <- cda_tbl(con, "subject") |>
+    dplyr::filter(
+        subject_data_at_gdc,
+        subject_data_at_pdc,
+        subject_data_at_idc
+    ) |>
+    dplyr::select(subject_id)
+dplyr::collect(in_three)
+```
+
+`subject_upstream` holds each subject's identifiers at the source commons, which
+you need to look the subject up there.
+
+```{r}
+#| label: upstream
+cda_tbl(con, "subject_upstream") |>
+    dplyr::semi_join(in_three, by = "subject_id") |>
+    dplyr::collect()
+```
+
+## Read observations with care
+
+A subject can have several observation rows, and CDA sometimes puts a diagnosis
+and its stage on different rows:
+
+```{r}
+#| label: observations
+cda_tbl(con, "observation") |>
+    dplyr::semi_join(in_three, by = "subject_id") |>
+    dplyr::select(subject_id, diagnosis, stage, grade) |>
+    dplyr::collect()
+```
+
+Filtering for a diagnosis and a stage on the same row would miss this subject.
+To ask whether a subject has both *anywhere*, filter each one separately and
+join on `subject_id`. A stage found that way may belong to a different
+diagnosis.
+
+```{r}
+#| label: anywhere
+observation <- cda_tbl(con, "observation")
+lung <- dplyr::filter(observation, diagnosis == "lung adenocarcinoma")
+stage_iii <- dplyr::filter(observation, stage == "stage iii")
+lung |>
+    dplyr::semi_join(stage_iii, by = "subject_id") |>
+    dplyr::distinct(subject_id) |>
+    dplyr::collect()
+```
+
+## Use SQL
+
+`con` is an ordinary DBI connection.
+
+```{r}
+#| label: sql
+DBI::dbGetQuery(
+    con,
+    "SELECT treatment_type, count(*) AS n
+    FROM treatment GROUP BY ALL ORDER BY n DESC, treatment_type"
+)
+DBI::dbDisconnect(con)
+```
+
+## Session information
+
+```{r}
+#| label: session
+sessionInfo()
+```

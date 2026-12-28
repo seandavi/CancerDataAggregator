@@ -1,0 +1,6 @@
+#!/bin/sh
+# Refuse R code that CI's style or lint job would reject.
+# Turn on with `just hooks`.
+set -eu
+git diff --cached --name-only --diff-filter=ACMR | grep -q -E '\.(R|qmd)$' || exit 0
+just style lint
