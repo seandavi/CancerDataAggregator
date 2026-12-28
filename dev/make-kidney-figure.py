@@ -26,13 +26,15 @@ def box(x, y, w, h, color, title, lines):
     return out
 
 
-def arrow(x1, y1, x2, y2, dashed=False):
-    dash = ' stroke-dasharray="7 5"' if dashed else ""
+def arrow(x1, y1, x2, y2, pattern=""):
+    dash = f' stroke-dasharray="{pattern}"' if pattern else ""
     return [
         f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#333" '
         f'stroke-width="2" marker-end="url(#head)"{dash}/>'
     ]
 
+
+LOOKUP, MATCH = "7 5", "2 4"
 
 parts = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 545" '
@@ -42,40 +44,42 @@ parts = [
     '<path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>',
     '<rect width="760" height="545" fill="white"/>',
     *box(
-        180, 15, 400, 90, CDA, "CDA: one row per patient",
-        ["subject_id  CPTAC.C3L-00004", "subject_upstream lists the other names"],
+        180, 15, 400, 90, CDA, "CDA: one record per subject",
+        ["subject_id  CPTAC.C3L-00004", "subject_upstream lists the other IDs"],
     ),
     *arrow(280, 105, 190, 150),
     *arrow(480, 105, 570, 150),
     *box(
-        30, 150, 320, 72, GDC, "GDC patient (genomics)",
+        30, 150, 320, 72, GDC, "GDC case (genomics)",
         ["case.case_id"],
     ),
     *box(
-        410, 150, 320, 72, PDC, "PDC patient (proteomics)",
+        410, 150, 320, 72, PDC, "PDC case (proteomics)",
         ["Case.case_id"],
     ),
-    *arrow(190, 222, 190, 265, dashed=True),
-    *arrow(570, 222, 570, 265, dashed=True),
+    *arrow(190, 222, 190, 265, LOOKUP),
+    *arrow(570, 222, 570, 265, LOOKUP),
     *box(
         30, 265, 320, 90, GDC, "Sample: tumor or normal",
-        ["sample ID  C3L-00004-01", "RNA: one STAR gene count file"],
+        ["sample ID  C3L-00004-01", "RNA: STAR counts (no pooled RNA)"],
     ),
     *box(
         410, 265, 320, 90, PDC, "Sample: tumor or normal",
         ["sample ID  C3L-00004-01", "protein: one aliquot, a column of ratios"],
     ),
-    *arrow(190, 355, 300, 400, dashed=True),
-    *arrow(570, 355, 460, 400, dashed=True),
+    *arrow(190, 355, 300, 400, MATCH),
+    *arrow(570, 355, 460, 400, MATCH),
     *box(
         180, 400, 400, 72, RDS, "kidney.rds",
-        ["matched on sample ID: same genes, same samples"],
+        ["samples matched on ID, genes on symbol"],
     ),
     # legend
-    *arrow(40, 505, 90, 505),
-    '<text x="100" y="510">join made with CDA tables</text>',
-    *arrow(360, 505, 410, 505, dashed=True),
-    '<text x="420" y="510">lookup at the commons, outside CDA</text>',
+    *arrow(20, 505, 60, 505),
+    '<text x="68" y="510">join with CDA tables</text>',
+    *arrow(250, 505, 290, 505, LOOKUP),
+    '<text x="298" y="510">look up at the commons</text>',
+    *arrow(510, 505, 550, 505, MATCH),
+    '<text x="558" y="510">match and assemble in R</text>',
     f'<text x="40" y="534" fill="{CDA}">Green: CDA</text>',
     f'<text x="150" y="534" fill="{GDC}">Blue: GDC</text>',
     f'<text x="250" y="534" fill="{PDC}">Orange: PDC</text>',
