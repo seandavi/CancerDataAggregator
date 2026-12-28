@@ -28,7 +28,8 @@ ONE_DRS = "^drs://dg\\.4dfc[:/]([0-9a-f-]{36,})$"
 # common lookups: by subject, by project, and files by commons and kind.
 TABLES = {
     "subject": (
-        "One row per subject (a patient, or a dog in ICDC), with the commons that hold data on it.",
+        "One row per subject, with the commons that hold data on it. Most subjects are patients; "
+        "some are animals, cell lines or laboratory controls.",
         """SELECT * EXCLUDE (observation_columns, treatment_columns, project_columns,
         upstream_identifiers_columns) FROM s ORDER BY subject_id_alias""",
     ),
@@ -96,6 +97,8 @@ OURS = {
     "https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>. "
     "Missing where CDA lists none or, for an IDC series, several.",
     "drs_count": "Number of DRS objects that CDA lists for this file.",
+    "file_type": "Kind of data in the file. Most commons give a numeric code, not a name; "
+    "for GDC, look the file up to get its data type.",
     "source": "Data commons, or CDA itself.",
     "version": "Version of the source, as CDA reports it.",
     "extraction_date": "Date that CDA extracted the source.",

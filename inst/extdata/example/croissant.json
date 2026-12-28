@@ -38,27 +38,27 @@
    "@id": "subject.parquet",
    "name": "subject.parquet",
    "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/subject.parquet",
-   "contentSize": "2447 B",
+   "contentSize": "2517 B",
    "encodingFormat": "application/vnd.apache.parquet",
-   "sha256": "14929c6457f2dcabf49ab7edcf07583ca0e5481fd7f49ae1e7c4ea04a4ed7052"
+   "sha256": "2dff4a577d6cbedba9c957abd08a69eecc92d7f161fb4d2a7ded4b0bce7d853d"
   },
   {
    "@type": "cr:FileObject",
    "@id": "observation.parquet",
    "name": "observation.parquet",
    "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/observation.parquet",
-   "contentSize": "2995 B",
+   "contentSize": "3113 B",
    "encodingFormat": "application/vnd.apache.parquet",
-   "sha256": "67717b731ed901657f57694e4b95b74526c0ba79edfc46bfa03f80b84e469320"
+   "sha256": "77452f91e50ab6828244aecf583c4b9d8d18c200eee7e331875aa4b9773fae07"
   },
   {
    "@type": "cr:FileObject",
    "@id": "treatment.parquet",
    "name": "treatment.parquet",
    "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/treatment.parquet",
-   "contentSize": "1849 B",
+   "contentSize": "1867 B",
    "encodingFormat": "application/vnd.apache.parquet",
-   "sha256": "1597b9d81593ac03fabde2ca83d58a4634c18cca35901655aa90c419f734b456"
+   "sha256": "96aa51496075b8cc74bf6fd70eb9fd99974d9b1a96cda74c033e96fff885f8d4"
   },
   {
    "@type": "cr:FileObject",
@@ -129,7 +129,7 @@
    "@type": "cr:RecordSet",
    "@id": "subject",
    "name": "subject",
-   "description": "One row per subject (a patient, or a dog in ICDC), with the commons that hold data on it.",
+   "description": "One row per subject, with the commons that hold data on it. Most subjects are patients; some are animals, cell lines or laboratory controls.",
    "field": [
     {
      "@type": "cr:Field",
@@ -1203,7 +1203,7 @@
      "@type": "cr:Field",
      "@id": "file/file_type",
      "name": "file_type",
-     "description": "File data type (like \"CT image\" or \"miRNA expression quantification\"). In the case of a DICOM series from IDC, this will be a decoded \"SOPClassName\" string corresponding to the \"SOPClassUID\" code assigned to DICOM instances belonging to the series.",
+     "description": "Kind of data in the file. Most commons give a numeric code, not a name; for GDC, look the file up to get its data type.",
      "dataType": "sc:Text",
      "source": {
       "fileObject": {

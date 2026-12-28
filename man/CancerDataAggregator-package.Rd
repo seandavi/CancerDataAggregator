@@ -4,9 +4,82 @@
 \name{CancerDataAggregator-package}
 \alias{CancerDataAggregator-package}
 \alias{CancerDataAggregator}
-\title{CancerDataAggregator: Query NCI Cancer Data Aggregator Metadata Across Commons}
+\title{Query NCI Cancer Data Aggregator metadata across commons}
 \description{
-An unofficial client for the metadata in the Cancer Data Aggregator (CDA) of the National Cancer Institute, which links subjects and files across the data commons of the Cancer Research Data Commons, such as the Genomic, Proteomic and Imaging Data Commons. Snapshots of the CDA tables are downloaded once as Parquet files and queried locally through DuckDB with dplyr or SQL. Each snapshot holds one CDA release, so that results can be reproduced later. The package handles metadata only, not data files.
+The National Cancer Institute (NCI) keeps the data of its large cancer
+studies in several repositories, together called the Cancer Research Data
+Commons (CRDC). Genomic data are in the Genomic Data Commons (GDC),
+proteomic data in the Proteomic Data Commons (PDC), images in the Imaging
+Data Commons (IDC), and there are others. The same patient is often in
+several of them, under different identifiers. NCI's Cancer Data Aggregator
+(CDA) links those records.
+
+This package downloads a snapshot of CDA's tables and queries it on your
+computer, to answer questions such as "which patients have RNA sequencing,
+proteomics \emph{and} imaging, and what are the identifiers of their files?" It
+holds descriptions of patients and files. The data files themselves stay in
+the commons.
+
+The package is unofficial. NCI does not run or endorse it.
+}
+\section{Start here}{
+
+\itemize{
+\item \code{\link[=cda_con]{cda_con()}} opens a CDA release, and downloads it the first time.
+\item \code{\link[=cda_tables]{cda_tables()}} and \code{\link[=cda_columns]{cda_columns()}} show what is in it, with descriptions.
+\item \code{\link[=cda_tbl]{cda_tbl()}} opens a table for dplyr. Work runs in DuckDB until
+\code{\link[dplyr:collect]{dplyr::collect()}}.
+\item \code{\link[=cda_files]{cda_files()}} finds the files of a set of subjects.
+\item \code{\link[=cda_release]{cda_release()}} gives the version of each commons, to report with your
+results.
+\item \code{\link[=cda_example]{cda_example()}} is a tiny invented snapshot for trying things offline.
+}
+}
+
+\section{Before you analyze}{
+
+\itemize{
+\item A subject is one CDA record. Most are patients, but some are mice, cell
+lines or laboratory controls.
+\item CDA collects values from its sources, and spellings differ. Look at the
+values first, for example with
+\code{cda_tbl(con, "observation") |> dplyr::count(stage, sort = TRUE)}.
+A filter on a value that does not occur gives zero rows, not an error.
+\item Many values are missing, and a missing value does not mean "no". For
+example, no CTDC file has an \code{access} value, so a filter on \code{access} drops
+them all.
+\item Identifiers can change between CDA releases, so name the release you used.
+}
+}
+
+\section{Articles}{
+
+\itemize{
+\item \code{vignette("CancerDataAggregator")}: getting started
+\item \code{vignette("crdc")}: the commons, their names and how CDA links them
+\item \code{vignette("kidney")}: RNA and protein in kidney cancer
+\item \code{vignette("cohorts")}: dogs, scans and other questions
+\item \code{vignette("bioconductor")}: from CDA to Bioconductor objects
+}
+}
+
+\section{How this package was written}{
+
+Most of the code and documentation was written by an AI coding agent, Claude
+Code (Anthropic), under the direction of the maintainer, who is responsible
+for the package.
+}
+
+\examples{
+con <- cda_con(path = cda_example())
+cda_tables(con)
+
+# Subjects with records in both the genomic and the proteomic commons
+cda_tbl(con, "subject") |>
+    dplyr::filter(subject_data_at_gdc, subject_data_at_pdc) |>
+    dplyr::collect()
+DBI::dbDisconnect(con)
+
 }
 \seealso{
 Useful links:

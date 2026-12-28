@@ -11,8 +11,10 @@
 ^_pkgdown\.yml$
 ^docs$
 ^site$
+^\.ruff_cache$
 ^experiments$
 ^etl$
+^dev$
 ^check$
 ^vignettes/\.quarto$
 ^vignettes/.*_files$

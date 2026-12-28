@@ -1,0 +1,348 @@
+---
+title: "Dogs, scans and other questions CDA can start"
+vignette: >
+  %\VignetteIndexEntry{Dogs, scans and other questions CDA can start}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+The Cancer Data Aggregator (CDA) is an index across the repositories of NCI's
+Cancer Research Data Commons (CRDC). A few of its tables can start quite
+different studies. This article shows one in some detail, dogs and people with
+the same bone cancer, then three shorter starting points. It uses only
+metadata. For an analysis that goes on to the measurements, see
+`vignette("kidney")`.
+
+A CDA *subject* is a record. It is often a patient or a dog, but it can also be
+a mouse or a laboratory control.
+
+## Osteosarcoma in dogs and in people
+
+### Why compare them
+
+Osteosarcoma is a bone cancer. It is the most common malignant bone tumor in
+both children and dogs, and dogs get it about 10 times more often
+([Fenger et al. 2014](https://doi.org/10.1093/ilar/ilu009)). Pet dogs develop
+cancers naturally, and these resemble human cancers in histology, genetics and
+response to therapy, which makes them useful for testing new treatments
+([Paoloni and Khanna 2008](https://doi.org/10.1038/nrc2273)). This is called
+*comparative oncology*. For osteosarcoma, gene expression in dog and child
+tumors is strikingly similar
+([Paoloni et al. 2009](https://doi.org/10.1186/1471-2164-10-625)), and dog tumor
+genomes share key features with human ones
+([Gardner et al. 2019](https://doi.org/10.1038/s42003-019-0487-2)).
+
+### What CDA has
+
+CDA holds both species in one `subject` table. We query a fixed copy of release
+`2026-12` on your computer. We find the observation rows with this diagnosis,
+keep their subjects, and count them by species and repository. Dog data are in
+the Integrated Canine Data Commons (ICDC). Human genomic data are in the Genomic
+Data Commons (GDC), and images in the Imaging Data Commons (IDC).
+
+```{r}
+#| label: osteosarcoma
+#| message: false
+library(CancerDataAggregator)
+con <- cda_con("2026-12")
+osteo <- cda_tbl(con, "observation") |>
+    dplyr::filter(diagnosis == "Osteosarcoma")
+who <- cda_tbl(con, "subject") |>
+    dplyr::semi_join(osteo, by = "subject_id")
+who |>
+    dplyr::count(
+        species,
+        gdc = subject_data_at_gdc,
+        idc = subject_data_at_idc,
+        icdc = subject_data_at_icdc
+    ) |>
+    dplyr::collect()
+```
+
+Dogs are in ICDC and people are in GDC. One person also has images in IDC.
+
+What is known about each one? A subject has several observation rows, so we
+first reduce them to one line per subject. Then we count who has each fact.
+
+```{r}
+#| label: facts
+facts <- cda_tbl(con, "observation") |>
+    dplyr::semi_join(who, by = "subject_id") |>
+    dplyr::inner_join(
+        dplyr::select(who, subject_id, species),
+        by = "subject_id"
+    ) |>
+    dplyr::collect()
+per_subject <- facts |>
+    dplyr::group_by(species, subject_id) |>
+    dplyr::summarise(
+        age = !all(is.na(age_at_observation)),
+        sex = !all(is.na(sex)),
+        stage = !all(is.na(stage)),
+        grade = !all(is.na(grade)),
+        site = !all(is.na(observed_anatomic_site)),
+        .groups = "drop"
+    )
+per_subject |>
+    dplyr::group_by(species) |>
+    dplyr::summarise(
+        subjects = dplyr::n(),
+        dplyr::across(c(age, sex, stage, grade, site), sum)
+    )
+dog_ages <- facts |>
+    dplyr::filter(species == "dog", !is.na(age_at_observation)) |>
+    dplyr::group_by(subject_id) |>
+    dplyr::summarise(age = min(age_at_observation))
+median(dog_ages$age)
+```
+
+The gaps are large and uneven. Few dogs have an age or a stage. Almost no person
+has an age. The last number is the median, over dogs, of each dog's youngest
+recorded age in years. It is an age at observation, not always at diagnosis.
+
+### Missing in CDA, present at the source
+
+Why are human ages missing? CDA computes age as the year of observation minus
+the year of birth. Most of these people belong to TARGET-OS, a GDC project on
+osteosarcoma. We count its subjects, those with a birth year, and those in our
+group.
+
+```{r}
+#| label: target
+#| code-fold: true
+target <- cda_tbl(con, "project") |>
+    dplyr::filter(project_short_name == "TARGET-OS")
+members <- cda_tbl(con, "subject") |>
+    dplyr::semi_join(
+        dplyr::semi_join(
+            cda_tbl(con, "subject_project"),
+            target,
+            by = "project_id"
+        ),
+        by = "subject_id"
+    )
+n_target <- members |>
+    dplyr::summarise(
+        subjects = dplyr::n(),
+        with_birth_year = sum(as.integer(!is.na(year_of_birth)), na.rm = TRUE)
+    ) |>
+    dplyr::collect()
+n_both <- members |>
+    dplyr::semi_join(who, by = "subject_id") |>
+    dplyr::count() |>
+    dplyr::pull(n)
+n_human <- sum(per_subject$species == "human")
+dplyr::mutate(n_target, in_our_group = n_both)
+```
+
+`r n_both` of the `r n_human` people are in TARGET-OS. No subject of the project
+has a birth year. GDC itself records an age at diagnosis. The next chunk, not
+run here, asks GDC for it and keeps the cases that are in our group.
+
+```{r}
+#| label: target-ages
+#| eval: false
+people <- cda_tbl(con, "subject_upstream") |>
+    dplyr::semi_join(
+        dplyr::filter(who, species == "human"),
+        by = "subject_id"
+    ) |>
+    dplyr::filter(upstream_field == "case.case_id") |>
+    dplyr::pull(upstream_id)
+os <- GenomicDataCommons::cases() |>
+    GenomicDataCommons::filter(project.project_id == "TARGET-OS") |>
+    GenomicDataCommons::expand("diagnoses") |>
+    GenomicDataCommons::results_all()
+# Ages are in days. Take the youngest of a case's diagnoses.
+youngest <- function(d) {
+    days <- d$age_at_diagnosis
+    if (all(is.na(days))) NA_real_ else min(days, na.rm = TRUE)
+}
+days <- vapply(os$diagnoses, youngest, numeric(1))
+mine <- os$case_id %in% people
+c(
+    cases = length(days),
+    with_age = sum(!is.na(days)),
+    in_group = sum(mine),
+    in_group_with_age = sum(!is.na(days[mine]))
+)
+median(days[mine], na.rm = TRUE) / 365.25
+```
+
+When we ran it on 2026-12-28, GDC had 383 TARGET-OS cases, and 305 had an age.
+The same 305 were the cases in our group, and all of them had an age. Their
+median was 15 years. So **a value that is missing in CDA may exist at the
+source**. Check there before you give up on a variable.
+
+The other people in the group come from projects that are not about
+osteosarcoma. Find out why they carry the label before you include them.
+
+### Which files exist
+
+The file tables are larger, so this article does not run the next chunk. It
+counts subjects with each category of file.
+
+```{r}
+#| label: osteosarcoma-files
+#| eval: false
+con_files <- cda_con("2026-12", files = TRUE)
+ids <- dplyr::distinct(facts, subject_id, species)
+cda_files(con_files, ids$subject_id) |>
+    dplyr::distinct(subject_id, category) |>
+    dplyr::collect() |>
+    dplyr::left_join(ids, by = "subject_id") |>
+    dplyr::count(species, category)
+DBI::dbDisconnect(con_files)
+```
+
+The table gives selected rows of the result for release `2026-12`. The two
+repositories name their categories differently.
+
+| Category | Dogs (of 722) | People (of 309) |
+|:--|--:|--:|
+| RNA Sequence File | 353 | |
+| Transcriptome Profiling | | 92 |
+| Whole Genome Sequence File | 249 | |
+| Sequencing Reads | | 270 |
+| DNA Methylation Analysis File | 100 | |
+| DNA Methylation | | 88 |
+
+: Subjects with at least one file of a category. An empty cell means that the
+species has no category of that name. {#tbl-osteo}
+
+Before you compare the species, map dog genes to human genes, check how each
+study chose its cases and controls, and note that the two kinds of age are not
+the same.
+
+## Three shorter starting points
+
+Each query below counts records. None yet defines a cohort.
+
+### Scans and tumor molecules
+
+*Radiogenomics* asks whether features of a scan predict a tumor's molecular
+state. We might start with subjects who have a kidney observation and data in
+both GDC and IDC.
+
+```{r}
+#| label: radiogenomics
+kidney <- cda_tbl(con, "observation") |>
+    dplyr::filter(observed_anatomic_site == "kidney")
+n_kidney <- cda_tbl(con, "subject") |>
+    dplyr::semi_join(kidney, by = "subject_id") |>
+    dplyr::filter(subject_data_at_gdc, subject_data_at_idc) |>
+    dplyr::count() |>
+    dplyr::pull(n)
+n_kidney
+```
+
+These `r n_kidney` subjects have a record at the kidney. That is where something
+was observed. It need not be the primary tumor, and the tumor need not be kidney
+cancer. The next chunk, not run here, requires a computed tomography (CT) file
+and a transcriptome profiling file. It gave 335 subjects.
+
+```{r}
+#| label: radiogenomics-files
+#| eval: false
+con_files <- cda_con("2026-12", files = TRUE)
+ids <- cda_tbl(con_files, "observation") |>
+    dplyr::filter(observed_anatomic_site == "kidney") |>
+    dplyr::distinct(subject_id)
+with_file <- function(wanted) {
+    cda_files(con_files, ids) |>
+        dplyr::filter(category == wanted) |>
+        dplyr::distinct(subject_id)
+}
+with_file("Computed Tomography") |>
+    dplyr::semi_join(
+        with_file("Transcriptome Profiling"),
+        by = "subject_id"
+    ) |>
+    dplyr::count()
+DBI::dbDisconnect(con_files)
+```
+
+CT series and transcriptome profiling records linked to the same subject may
+still concern different lesions or different years. Verify the diagnosis, the
+exact file type, access, and the lesion and timing at the source.
+
+### RNA and protein in other organs
+
+Does the gap between RNA and protein in `vignette("kidney")` appear elsewhere?
+These are the most frequent recorded anatomic sites among human subjects with
+data in both GDC and the Proteomic Data Commons (PDC).
+
+```{r}
+#| label: organs
+both <- cda_tbl(con, "subject") |>
+    dplyr::filter(subject_data_at_gdc, subject_data_at_pdc, species == "human")
+cda_tbl(con, "observation") |>
+    dplyr::semi_join(both, by = "subject_id") |>
+    dplyr::filter(!is.na(observed_anatomic_site)) |>
+    dplyr::distinct(subject_id, observed_anatomic_site) |>
+    dplyr::count(observed_anatomic_site, sort = TRUE) |>
+    head(6) |>
+    dplyr::collect()
+```
+
+A subject counts once under each of its sites. A site is not always a primary
+site, so check the diagnosis, and that each sample has both RNA and protein.
+
+### Images and treatment
+
+Temozolomide is a drug used for brain tumors. This counts subjects with a
+temozolomide record and data in IDC.
+
+```{r}
+#| label: treatment
+temozolomide <- cda_tbl(con, "treatment") |>
+    dplyr::filter(therapeutic_agent == "Temozolomide")
+n_treated <- cda_tbl(con, "subject") |>
+    dplyr::semi_join(temozolomide, by = "subject_id") |>
+    dplyr::filter(subject_data_at_idc) |>
+    dplyr::count() |>
+    dplyr::pull(n)
+n_treated
+DBI::dbDisconnect(con)
+```
+
+These `r n_treated` are not yet patients with images after treatment. CDA's
+`treatment` table has no date, so get the timing from the source.
+
+## From a count to a cohort
+
+Before you analyze a group that CDA found, check:
+
+1. **Species and controls.** Are these the organisms you mean? Read the source
+   identifiers for controls, cell lines and pooled samples.
+2. **Distinct subjects.** Count subjects, not observation rows or files.
+3. **Labels.** Look at the values of diagnosis and site before you filter. One
+   thing can have several spellings, and a site is not a diagnosis.
+4. **File type.** A category is broad. Check the file names and the workflow.
+5. **Access.** Can you get the files? A blank `access` value does not mean open.
+6. **Same sample or lesion.** Two files for one subject need not describe the
+   same tissue.
+7. **Timing.** Were the measurements made before or after treatment, and how far
+   apart?
+
+## References
+
+- Fenger JM, London CA, Kisseberth WC (2014). Canine osteosarcoma: a naturally
+  occurring disease to inform pediatric oncology. *ILAR J* 55:69-85.
+  <https://doi.org/10.1093/ilar/ilu009>
+- Gardner HL, Sivaprakasam K, Briones N, et al. (2019). Canine osteosarcoma
+  genome sequencing identifies recurrent mutations in DMD and the histone
+  methyltransferase gene SETD2. *Commun Biol* 2:266.
+  <https://doi.org/10.1038/s42003-019-0487-2>
+- Paoloni M, Davis S, Lana S, et al. (2009). Canine tumor cross-species
+  genomics uncovers targets linked to osteosarcoma progression. *BMC Genomics*
+  10:625. <https://doi.org/10.1186/1471-2164-10-625>
+- Paoloni M, Khanna C (2008). Translation of new cancer treatments from pet dogs
+  to humans. *Nat Rev Cancer* 8:147-156. <https://doi.org/10.1038/nrc2273>
+
+## Session information
+
+```{r}
+#| label: session
+sessionInfo()
+```

@@ -1,6 +1,6 @@
 Package: CancerDataAggregator
 Title: Query NCI Cancer Data Aggregator Metadata Across Commons
-Version: 0.99.1
+Version: 0.99.2
 Authors@R: c(
     person("Sean", "Davis", email = "seandavi@gmail.com",
         role = c("aut", "cre"), comment = c(ORCID = "0000-0002-8991-6458")),
@@ -28,7 +28,17 @@ Imports:
     tibble,
     tools
 Suggests:
+    AnnotationDbi,
+    GenomicDataCommons,
+    ggplot2,
+    httr2,
+    knitr,
+    MultiAssayExperiment,
+    org.Hs.eg.db,
     quarto,
+    reshape2,
+    S4Vectors,
+    SummarizedExperiment,
     testthat (>= 3.0.0)
 VignetteBuilder: quarto
 SystemRequirements: Quarto command line tools

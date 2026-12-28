@@ -6,13 +6,35 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-The National Cancer Institute's
-[Cancer Data Aggregator](https://cda.readthedocs.io/en/latest/) (CDA) links subjects across six commons of the Cancer Research Data Commons. It
-can answer questions such as "which patients have genomic, proteomic *and*
-imaging data?"
+Large cancer studies are split up. When a study sequences a tumor, measures its
+proteins and scans the patient, the sequencing goes to one National Cancer
+Institute (NCI) repository, the proteomics to another and the scans to a third.
+Each names the patient in its own way. Before you can ask how a tumor's RNA
+relates to its protein, you have to work out who is who.
 
-This package downloads a **snapshot** of the CDA tables, made from one CDA
-release, and queries it on your computer. It is not an official NCI product.
+NCI's [Cancer Data Aggregator](https://cda.readthedocs.io/en/latest/) (CDA) does
+that matching across six repositories, or *data commons*. This package downloads
+a **snapshot** of CDA's tables and queries it on your computer. A snapshot can be
+joined, filtered and counted freely, and it does not change, so your cohort is
+the same next year. NCI does not run or endorse this package.
+
+The tables describe patients and files. They do not hold the measurements, which
+you fetch from the repositories once you know what to ask for.
+
+Three repositories appear in this guide:
+
+| Short name | Repository | Holds |
+|---|---|---|
+| GDC | Genomic Data Commons | DNA and RNA sequencing |
+| PDC | Proteomic Data Commons | protein measurements |
+| IDC | Imaging Data Commons | scans and slide images |
+
+Where to go next:
+
+- `vignette("crdc")`: all six repositories, and how CDA links them
+- `vignette("kidney")`: a worked analysis of RNA and protein
+- `vignette("cohorts")`: other questions, including cancer in dogs
+- `vignette("bioconductor")`: turning the data into Bioconductor objects
 
 ## Installation
 
@@ -27,19 +49,11 @@ BiocManager::install("seandavi/CancerDataAggregator")
 
 ## Open a release
 
-Name the release you want. The first call downloads it, and later calls use the
-copy in your cache.
+`cda_con("2026-12")` opens a real release. The first call downloads it (about 12
+MB), and later calls use the copy in your cache. We do that in the last section.
 
-```{r}
-#| label: open-release
-#| eval: false
-library(CancerDataAggregator)
-con <- cda_con("2026-12")
-```
-
-The rest of this guide uses a small example that comes with the package. It has
-the layout of a real release, but **its subjects are invented**. All of the code
-works the same way on a real release.
+First, a small example that comes with the package and works offline. It has the
+layout of a real release, but **its subjects are invented**.
 
 ```{r}
 #| label: open
@@ -56,12 +70,18 @@ lists the version of each source commons.
 
 ```{r}
 #| label: columns
-cda_columns(con, "observation")
+cda_columns(con, "observation") |>
+    dplyr::filter(column %in% c("diagnosis", "stage", "observed_anatomic_site")) |>
+    dplyr::select(column, description) |>
+    knitr::kable()
 ```
 
 ## Find subjects across commons
 
-The `subject` table has one yes/no column for each commons. `cda_tbl()` opens a
+A **subject** is one record in CDA. It is usually a patient, but mice, cell lines
+and laboratory controls are subjects too. The `subject` table has one yes/no
+column for each commons, which says whether that commons has any record of the
+subject. It does not say which kind of data. `cda_tbl()` opens a
 table for dplyr. The work runs in DuckDB until `dplyr::collect()` brings the
 result into R.
 
@@ -87,61 +107,99 @@ cda_tbl(con, "subject_upstream") |>
     dplyr::collect()
 ```
 
-## Read observations with care
+## Look at the values before you filter
 
-Each observation row comes from one commons, and CDA does not merge them. A
-subject's diagnosis and stage can therefore be on different rows:
+CDA collects values from its sources and only partly harmonizes them. The same
+idea can be written in more than one way, and a filter on a value that does not
+occur gives zero rows, not an error. So count first:
+
+```{r}
+#| label: values
+cda_tbl(con, "observation") |>
+    dplyr::count(diagnosis, observed_anatomic_site, sort = TRUE) |>
+    dplyr::collect()
+```
+
+Two things to notice:
+
+- **The kind of tumor and the place are separate columns.** There is no "lung
+  adenocarcinoma". It is an `"Adenocarcinoma"` observed in the `"lung"`.
+- **Case and spelling matter.** Count `stage` the same way and you find both
+  `"Stage II"` and `"Stage 2"`.
+
+```{r}
+#| label: lung
+lung <- cda_tbl(con, "observation") |>
+    dplyr::filter(
+        diagnosis == "Adenocarcinoma",
+        observed_anatomic_site == "lung"
+    )
+lung |>
+    dplyr::select(subject_id, diagnosis, stage, grade) |>
+    dplyr::collect() |>
+    knitr::kable()
+```
+
+The first row has no stage. Is the stage unknown? Look at every row for that
+patient:
 
 ```{r}
 #| label: observations
 cda_tbl(con, "observation") |>
-    dplyr::semi_join(in_three, by = "subject_id") |>
-    dplyr::select(subject_id, diagnosis, stage, grade) |>
-    dplyr::collect()
+    dplyr::filter(subject_id == "EXAMPLE.S01") |>
+    dplyr::select(
+        subject_id,
+        diagnosis,
+        stage,
+        `from GDC` = observation_data_at_gdc,
+        `from GC` = observation_data_at_gc
+    ) |>
+    dplyr::collect() |>
+    knitr::kable()
 ```
 
-Filtering for a diagnosis and a stage on the same row would miss this subject.
-To ask whether a subject has both *anywhere*, filter each one separately and
-join on `subject_id`. A stage found that way may belong to a different
-diagnosis.
+The diagnosis came from GDC. The stage came from GC, the General Commons. Each observation
+row comes from a single commons, and CDA does not merge them. To ask whether a
+subject has both *anywhere*, filter each one separately and join on
+`subject_id`:
 
 ```{r}
 #| label: anywhere
-observation <- cda_tbl(con, "observation")
-lung <- dplyr::filter(observation, diagnosis == "lung adenocarcinoma")
-stage_iii <- dplyr::filter(observation, stage == "stage iii")
+stage_iii <- cda_tbl(con, "observation") |>
+    dplyr::filter(stage == "Stage III")
 lung |>
     dplyr::semi_join(stage_iii, by = "subject_id") |>
     dplyr::distinct(subject_id) |>
     dplyr::collect()
 ```
 
+That is a looser question. A patient can have more than one tumor, so the stage
+may belong to a different one.
+
 ## Find their files
 
 `cda_files()` takes a table of subjects, or a character vector of their
-identifiers, and gives one row per subject and file.
+identifiers, and gives one row per subject and file. A table of subjects must
+come from the same connection and not be collected yet. Otherwise, pass the
+identifiers.
 
 ```{r}
 #| label: files
 in_three |>
     cda_files(con = con) |>
-    dplyr::select(subject_id, category, format, access, drs_id, drs_count) |>
-    dplyr::collect()
+    dplyr::select(subject_id, category, format, access) |>
+    dplyr::collect() |>
+    knitr::kable()
 ```
 
-This package does not download the files. What you need depends on the commons:
+Check `access` before you plan an analysis. `open` files need no approval. For
+`controlled` files, follow the instructions of the repository, which often means
+an application to the National Institutes of Health. A missing value does not
+mean open.
 
-- **GDC:** `file_id` is the GDC file UUID, which GenomicDataCommons and the GDC
-  Data Transfer Tool take. Index files (BAI, TBI) are the exception. GDC lists
-  them under their parent file, and CDA gives them no `access` value.
-- **GC and CTDC:** `file_id` starts with `dg.4DFC/`. `drs_id` is the same
-  identifier without it.
-- **IDC:** each row is a DICOM series, and `file_id` is the name of its folder in
-  IDC's public buckets. `drs_id` is missing when a series has several images.
-- **Any commons:** `drs_id` can be looked up at
-  `https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>`.
-
-Controlled files need dbGaP authorization.
+This package does not download the files. Each repository has its own tool for
+that, and `file_id` is what most of them take. The section "From identifiers to
+data" of `vignette("crdc")` lists the identifier and tool for each one.
 
 ## Use SQL
 
@@ -154,6 +212,64 @@ DBI::dbGetQuery(
     "SELECT treatment_type, count(*) AS n
     FROM treatment GROUP BY ALL ORDER BY n DESC, treatment_type"
 )
+DBI::dbDisconnect(con)
+```
+
+## The same steps on real data
+
+Which patients with lung adenocarcinoma have records in GDC, PDC and IDC? Open
+the release. The first time, this downloads about 12 MB.
+
+```{r}
+#| label: real-open
+con <- cda_con("2026-12")
+```
+
+First the labels. How does CDA write diagnoses for the lung?
+
+```{r}
+#| label: real-values
+cda_tbl(con, "observation") |>
+    dplyr::filter(observed_anatomic_site == "lung", !is.na(diagnosis)) |>
+    dplyr::distinct(subject_id, diagnosis) |>
+    dplyr::count(diagnosis, sort = TRUE) |>
+    head(6) |>
+    dplyr::collect() |>
+    knitr::kable()
+```
+
+`"Neoplasm, malignant"` only says cancer. Some of those subjects may have an
+adenocarcinoma that their repository did not name. We take the specific label,
+then count subjects, not rows.
+
+```{r}
+#| label: real-cohort
+lung <- cda_tbl(con, "observation") |>
+    dplyr::filter(
+        diagnosis == "Adenocarcinoma",
+        observed_anatomic_site == "lung"
+    )
+cohort <- cda_tbl(con, "subject") |>
+    dplyr::semi_join(lung, by = "subject_id") |>
+    dplyr::filter(
+        species == "human",
+        subject_data_at_gdc,
+        subject_data_at_pdc,
+        subject_data_at_idc
+    )
+dplyr::count(cohort) |> dplyr::collect()
+```
+
+These are candidates. The next step would be to open the release with
+`files = TRUE` (248 MB more), run `cda_files()` on the cohort, and count subjects
+by `category` and `access`. Then check at the source that the files come from the
+same tumor. `vignette("kidney")` does this for one study.
+
+If a value you need is missing, look at the source too. CDA does not copy
+everything.
+
+```{r}
+#| label: real-close
 DBI::dbDisconnect(con)
 ```
 

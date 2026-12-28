@@ -1,3 +1,10 @@
+# CancerDataAggregator 0.99.2
+
+* `?CancerDataAggregator` explains what the package is for and where to start.
+* New articles on the CRDC and its names, on RNA and protein in kidney cancer,
+  on other cohort questions, and on building Bioconductor objects.
+* The example snapshot writes its values the way CDA does.
+
 # CancerDataAggregator 0.99.1
 
 * `cda_con()` downloads a CDA release, checks it and keeps it in a cache. The

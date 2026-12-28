@@ -32,13 +32,16 @@ instead of downloading \code{release}.}
 \code{\link[DBI:dbDisconnect]{DBI::dbDisconnect()}}. \code{cda_example()}: a path.
 }
 \description{
-\code{cda_con()} opens a snapshot of the CDA tables as an in-memory DuckDB
-database with one view per table. The first use of a release downloads its
-Parquet files from \url{https://huggingface.co/datasets/seandavis/cda}; later
-uses read them from a cache and work offline. Every file is checked against
-the snapshot's checksums.
+\code{cda_con()} opens a local copy of one release of NCI's Cancer Data
+Aggregator (CDA), ready for \code{\link[=cda_tbl]{cda_tbl()}} and the other functions. The first
+use of a release downloads it, and later uses work offline.
 }
 \details{
+The tables are Parquet files from
+\url{https://huggingface.co/datasets/seandavis/cda}. They are kept in a cache and
+checked against the release's checksums each time. The result is an in-memory
+DuckDB database with one view per table.
+
 The snapshots are unofficial copies, made from CDA's public API.
 \code{cda_example()} gives the path to a small snapshot that comes with the
 package. It has the layout of a real one, but its subjects are invented.
