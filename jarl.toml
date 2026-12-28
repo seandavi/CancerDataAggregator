@@ -1,0 +1,4 @@
+# Jarl (https://jarl.etiennebacher.com) lints R code, including vignettes.
+# Layout is Air's job (air.toml).
+[lint]
+extend-select = ["DPLYR", "TESTTHAT"]

@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [devel]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: posit-dev/setup-air@v1
+        with:
+          version: "0.13.0" # the same version as in the justfile
+      - run: air format . --check
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: etiennebacher/setup-jarl@eabf7e572f2991d165059007531b9bbe2987e39c # v0.1.1
+        with:
+          version: "0.7.1" # the same version as in the justfile
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: any::covr, any::roxygen2, deps::.
+          needs: coverage
+      - name: man/ and NAMESPACE are up to date
+        run: |
+          Rscript -e 'roxygen2::roxygenise()'
+          git diff --exit-code -- man NAMESPACE
+      - name: Test coverage
+        run: |
+          coverage <- covr::package_coverage()
+          print(coverage)
+          cat(
+              sprintf("Test coverage: %.1f%%\n", covr::percent_coverage(coverage)),
+              file = Sys.getenv("GITHUB_STEP_SUMMARY")
+          )
+        shell: Rscript {0}
+
+  # The build r-universe (and so Bioconductor) runs: vignettes, R CMD check on
+  # Linux, macOS and Windows, and BiocCheck.
+  r-universe:
+    # Pinned: r-universe-org/workflows main @ 2026-12-10. Bump deliberately.
+    uses: r-universe-org/workflows/.github/workflows/build.yml@5db8c046a40fa82549495ee52f006c5095d7547c
+    with:
+      repository: ${{ github.event.pull_request.head.repo.html_url || format('https://github.com/{0}', github.repository) }}
+      ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      universe: bioc
+      organization: bioconductor
+
+  # The one check that branch protection requires.
+  ci-ok:
+    needs: [style, lint, coverage, r-universe]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}'
+          ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}

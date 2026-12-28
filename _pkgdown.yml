@@ -1,0 +1,30 @@
+url: https://seandavi.github.io/CancerDataAggregator/
+# docs/ holds design notes, so the site is built elsewhere.
+destination: site
+
+template:
+  bootstrap: 5
+  light-switch: true
+  includes:
+    in_header: |
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-KLLV1GCF4E"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-KLLV1GCF4E');
+      </script>
+
+authors:
+  footer:
+    roles: [aut]
+  sidebar:
+    roles: [aut]
+
+reference:
+  - title: Open a snapshot
+    contents:
+      - cda_con
+  - title: Query it
+    contents:
+      - cda_tables
