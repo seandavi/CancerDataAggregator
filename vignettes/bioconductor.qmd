@@ -67,9 +67,9 @@ and whether it came from tumor or normal tissue, but not which sample it came
 from. The sample identifiers come from the source commons.
 
 ![Where each part of a `MultiAssayExperiment` comes from. Solid arrows start at
-CDA. Dashed arrows carry what only the source commons know. The packaged protein
-matrix was fetched by PDC study
-identifier.](figures/cda-to-bioc.svg){fig-alt="The CDA tables subject,
+CDA. Dashed arrows carry what only the source commons know. The packaged data was
+fetched by PDC study and GDC case identifiers. The last part of this article
+finds RNA files by `file_id`.](figures/cda-to-bioc.svg){fig-alt="The CDA tables subject,
 observation and subject_upstream feed colData, one row per patient. The source
 table feeds metadata. CDA file identifiers lead to GDC data files, and the PDC
 study identifier leads to the PDC protein matrix. These give the experiments,
@@ -697,8 +697,8 @@ travel with it.
 
 The CDA release dates the *descriptions*. It does not date the measurements,
 which were fetched from GDC and PDC separately. `kidney$provenance` records
-that: the retrieval date, the GDC release, the PDC study, how genes were chosen
-and which sample was excluded.
+that: the retrieval date, the GDC release, the PDC study, the Gene Ontology
+terms used to pick pathway genes, and the excluded sample.
 
 ```{r}
 #| label: provenance
