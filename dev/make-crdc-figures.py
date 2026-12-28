@@ -270,7 +270,7 @@ def er():
                 "PK subject_id",
                 "species, year_of_birth, race, ...",
                 "subject_data_at_gdc, ... _pdc",
-                "1 row = one person or dog",
+                "1 row = a record, not always a patient",
             ],
             ORANGE,
         ),
