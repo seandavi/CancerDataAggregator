@@ -5,3 +5,12 @@ __pycache__/
 .Rproj.user
 .Rhistory
 .RData
+.lib/
+check/
+site/
+inst/doc
+vignettes/.quarto
+vignettes/*_files
+vignettes/*.html
+*.Rproj
+*.tar.gz
