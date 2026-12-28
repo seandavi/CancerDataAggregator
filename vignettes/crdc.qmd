@@ -534,9 +534,9 @@ of `.dcm` files. Its `size` is the total, its `file_id` is the folder name, and
 series identifiers can change between IDC versions. So do not count "files"
 across commons as if they were the same unit.
 
-For GDC files in this release, `file_type` holds a number such as `2348`
-instead of a name. The value is the same in CDA's API. Filter on `category`
-and `format` instead.
+In this release, `file_type` holds a number such as `2348` instead of a name,
+for the files of GDC, IDC and GC that have a value. CDA's API returns the same
+numbers. Filter on `category` and `format` instead.
 
 This code gets the patient's files. It needs the file tables, so it is not run
 here.
