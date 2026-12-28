@@ -29,3 +29,12 @@ reference:
     contents:
       - cda_tables
       - cda_files
+
+articles:
+  - title: Articles
+    navbar: ~
+    contents:
+      - CancerDataAggregator
+      - crdc
+      - kidney
+      - bioconductor

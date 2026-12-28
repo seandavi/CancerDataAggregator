@@ -1,0 +1,171 @@
+# Builds inst/extdata/kidney.rds, the RNA and protein data behind the vignettes
+# "RNA and protein in kidney cancer" and "Into Bioconductor objects".
+#
+#   Rscript inst/scripts/make-kidney-data.R
+#
+# Sources, all open access:
+#   cohort   CDA release 2026-12: subjects of PDC study PDC000127
+#   protein  PDC, study PDC000127 (CPTAC CCRCC Discovery Study - Proteome),
+#            log2 ratios to a pooled reference
+#   RNA      GDC, project CPTAC-3, STAR gene counts (277 files, 1.1 GB)
+#
+# Kept: clear cell samples with both data types, and the genes of two pathways
+# plus 1,000 others drawn at random. Files are cached in the directory given
+# as the first argument (default: a temporary one).
+
+library(CancerDataAggregator)
+cache <- commandArgs(TRUE)
+cache <- if (length(cache)) cache[1] else tempfile("kidney")
+dir.create(cache, showWarnings = FALSE)
+study <- "dbe94609-1fb3-11e9-b7f8-0a80fada099c" # PDC000127
+
+# 1. Cohort: the study's subjects and their identifiers at GDC and PDC
+con <- cda_con("2026-12")
+ids <- cda_tbl(con, "subject_project") |>
+    dplyr::filter(project_id == !!paste0("PDC.Study.", study)) |>
+    dplyr::inner_join(cda_tbl(con, "subject_upstream"), by = "subject_id") |>
+    dplyr::filter(upstream_field %in% c("case.case_id", "Case.case_id")) |>
+    dplyr::select(subject_id, upstream_source, upstream_id) |>
+    dplyr::collect()
+DBI::dbDisconnect(con)
+
+# 2. Protein from PDC
+pdc <- function(query) {
+    httr2::request("https://pdc.cancer.gov/graphql") |>
+        httr2::req_body_json(list(query = query)) |>
+        httr2::req_retry(max_tries = 3) |>
+        httr2::req_perform() |>
+        httr2::resp_body_json(simplifyVector = TRUE)
+}
+quant <- pdc(
+    '{quantDataMatrix(pdc_study_id: "PDC000127" data_type: "log2_ratio"
+    acceptDUA: true)}'
+)$data$quantDataMatrix
+if (is.list(quant)) {
+    quant <- do.call(rbind, quant)
+}
+# Column names are <run id>:<aliquot id>.
+aliquot <- sub(".*:", "", quant[1, -1])
+protein <- matrix(
+    as.numeric(quant[-1, -1]),
+    nrow(quant) - 1,
+    dimnames = list(quant[-1, 1], aliquot)
+)
+biospecimen <- pdc(sprintf(
+    '{biospecimenPerStudy(study_id: "%s" acceptDUA: true) {
+    aliquot_submitter_id sample_submitter_id case_id sample_type
+    disease_type}}',
+    study
+))$data$biospecimenPerStudy
+biospecimen <- biospecimen[
+    biospecimen$disease_type == "Clear Cell Renal Cell Carcinoma" &
+        biospecimen$aliquot_submitter_id %in% aliquot,
+]
+
+# 3. RNA from GDC
+gdc_cases <- ids$upstream_id[ids$upstream_source == "GDC"]
+files <- GenomicDataCommons::files() |>
+    GenomicDataCommons::filter(
+        cases.case_id %in%
+            gdc_cases &
+            data_type == "Gene Expression Quantification" &
+            analysis.workflow_type == "STAR - Counts" &
+            access == "open"
+    ) |>
+    GenomicDataCommons::select(
+        c("file_id", "cases.samples.submitter_id")
+    ) |>
+    GenomicDataCommons::results_all()
+rna_files <- data.frame(
+    rna_file_id = files$file_id,
+    sample_id = vapply(
+        files$cases,
+        function(case) case$samples[[1]]$submitter_id[1],
+        ""
+    )
+)
+
+samples <- merge(
+    biospecimen,
+    rna_files,
+    by.x = "sample_submitter_id",
+    by.y = "sample_id"
+)
+samples <- samples[!duplicated(samples$sample_submitter_id), ]
+samples <- merge(samples, ids, by.x = "case_id", by.y = "upstream_id")
+samples <- data.frame(
+    sample_id = samples$sample_submitter_id,
+    subject_id = samples$subject_id,
+    tissue = ifelse(samples$sample_type == "Primary Tumor", "tumor", "normal"),
+    pdc_case_id = samples$case_id,
+    protein_aliquot_id = samples$aliquot_submitter_id,
+    rna_file_id = samples$rna_file_id
+)
+samples <- samples[order(samples$sample_id), ]
+rownames(samples) <- NULL
+
+read_star <- function(id) {
+    file <- file.path(cache, id)
+    if (!file.exists(file)) {
+        url <- paste0("https://api.gdc.cancer.gov/data/", id)
+        httr2::request(url) |>
+            httr2::req_retry(max_tries = 3) |>
+            httr2::req_perform(path = file)
+    }
+    star <- utils::read.delim(file, comment.char = "#")
+    star[startsWith(star$gene_id, "ENSG"), ]
+}
+star <- lapply(samples$rna_file_id, read_star)
+counts <- vapply(star, `[[`, integer(nrow(star[[1]])), "unstranded")
+tpm <- vapply(star, `[[`, numeric(nrow(star[[1]])), "tpm_unstranded")
+samples$rna_library_size <- colSums(counts)
+
+# 4. Genes measured both ways: two pathways and a random background
+genes <- star[[1]][, c("gene_id", "gene_name", "gene_type")]
+genes$row <- seq_len(nrow(genes))
+genes <- genes[
+    genes$gene_type == "protein_coding" &
+        genes$gene_name %in% rownames(protein) &
+        !duplicated(genes$gene_name),
+]
+in_go <- function(id) {
+    genes$gene_name %in%
+        suppressMessages(AnnotationDbi::select(
+            org.Hs.eg.db::org.Hs.eg.db,
+            id,
+            "SYMBOL",
+            "GOALL"
+        ))$SYMBOL
+}
+genes$pathway <- "other"
+genes$pathway[in_go("GO:0061621")] <- "glycolysis" # canonical glycolysis
+genes$pathway[in_go("GO:0006119")] <- "oxidative phosphorylation"
+set.seed(20261228)
+other <- sample(which(genes$pathway == "other"), 1000)
+markers <- which(genes$gene_name %in% c("CA9", "VEGFA", "SLC2A1", "VHL"))
+genes <- genes[
+    sort(unique(c(which(genes$pathway != "other"), other, markers))),
+]
+
+name <- function(x) {
+    dimnames(x) <- list(genes$gene_name, samples$sample_id)
+    x
+}
+kidney <- list(
+    samples = samples,
+    genes = data.frame(
+        symbol = genes$gene_name,
+        ensembl_id = sub("\\..*", "", genes$gene_id),
+        pathway = genes$pathway
+    ),
+    rna_counts = name(counts[genes$row, ]),
+    rna_tpm = name(signif(tpm[genes$row, ], 4)),
+    protein_log2_ratio = name(
+        round(protein[genes$gene_name, samples$protein_aliquot_id], 3)
+    )
+)
+out <- file.path("inst", "extdata", "kidney.rds")
+saveRDS(kidney, out, compress = "xz")
+print(table(samples$tissue))
+print(table(genes$pathway))
+print(file.size(out))

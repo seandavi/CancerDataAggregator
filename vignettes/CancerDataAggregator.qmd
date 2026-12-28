@@ -6,13 +6,21 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-The National Cancer Institute's
-[Cancer Data Aggregator](https://cda.readthedocs.io/en/latest/) (CDA) links subjects across six commons of the Cancer Research Data Commons. It
-can answer questions such as "which patients have genomic, proteomic *and*
-imaging data?"
+Large cancer studies are split up. When a study sequences a tumor, measures its
+proteins and scans the patient, the sequencing goes to one National Cancer
+Institute (NCI) repository, the proteomics to another and the scans to a third.
+Each names the patient in its own way. Before you can ask how a tumor's RNA
+relates to its protein, you have to work out who is who.
 
-This package downloads a **snapshot** of the CDA tables, made from one CDA
-release, and queries it on your computer. It is not an official NCI product.
+NCI's [Cancer Data Aggregator](https://cda.readthedocs.io/en/latest/) (CDA) does
+that matching across six repositories, or *data commons*. This package downloads
+a **snapshot** of CDA's tables and queries it on your computer. A snapshot can be
+joined, filtered and counted freely, and it does not change, so your cohort is
+the same next year. NCI does not run or endorse this package.
+
+This guide covers the mechanics. If names such as GDC, PDC and CRDC are new to
+you, read `vignette("crdc")` first. For a full analysis, see
+`vignette("kidney")`, and for Bioconductor objects, `vignette("bioconductor")`.
 
 ## Installation
 
@@ -87,34 +95,71 @@ cda_tbl(con, "subject_upstream") |>
     dplyr::collect()
 ```
 
-## Read observations with care
+## Look at the values before you filter
 
-Each observation row comes from one commons, and CDA does not merge them. A
-subject's diagnosis and stage can therefore be on different rows:
+CDA collects values from its sources and only partly harmonizes them. The same
+idea can be written in more than one way, and a filter on a value that does not
+occur gives zero rows, not an error. So count first:
 
 ```{r}
-#| label: observations
+#| label: values
 cda_tbl(con, "observation") |>
-    dplyr::semi_join(in_three, by = "subject_id") |>
+    dplyr::count(diagnosis, observed_anatomic_site, sort = TRUE) |>
+    dplyr::collect()
+```
+
+Two things to notice:
+
+- **The kind of tumor and the place are separate columns.** There is no "lung
+  adenocarcinoma". It is an `"Adenocarcinoma"` observed in the `"lung"`.
+- **Case and spelling matter.** Stages include both `"Stage II"` and `"Stage 2"`.
+
+```{r}
+#| label: lung
+lung <- cda_tbl(con, "observation") |>
+    dplyr::filter(
+        diagnosis == "Adenocarcinoma",
+        observed_anatomic_site == "lung"
+    )
+lung |>
     dplyr::select(subject_id, diagnosis, stage, grade) |>
     dplyr::collect()
 ```
 
-Filtering for a diagnosis and a stage on the same row would miss this subject.
-To ask whether a subject has both *anywhere*, filter each one separately and
-join on `subject_id`. A stage found that way may belong to a different
-diagnosis.
+The first patient has no stage. Is it unknown? Look at all of that patient's
+rows:
+
+```{r}
+#| label: observations
+cda_tbl(con, "observation") |>
+    dplyr::filter(subject_id == "EXAMPLE.S01") |>
+    dplyr::select(
+        subject_id,
+        diagnosis,
+        stage,
+        observation_data_at_gdc,
+        observation_data_at_gc
+    ) |>
+    dplyr::collect()
+```
+
+The diagnosis came from one commons and the stage from another. Each observation
+row comes from a single commons, and CDA does not merge them. To ask whether a
+subject has both *anywhere*, filter each one separately and join on
+`subject_id`:
 
 ```{r}
 #| label: anywhere
-observation <- cda_tbl(con, "observation")
-lung <- dplyr::filter(observation, diagnosis == "lung adenocarcinoma")
-stage_iii <- dplyr::filter(observation, stage == "stage iii")
+stage_iii <- cda_tbl(con, "observation") |>
+    dplyr::filter(stage == "Stage III")
 lung |>
     dplyr::semi_join(stage_iii, by = "subject_id") |>
     dplyr::distinct(subject_id) |>
     dplyr::collect()
 ```
+
+That is a looser question. A patient can have more than one tumor, so the stage
+may belong to a different one.
 
 ## Find their files
 

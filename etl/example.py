@@ -6,7 +6,8 @@
 
     uv run etl/example.py
 
-Every subject, file and identifier is invented. The rows go through build.py,
+Every subject, file and identifier is invented, but values are written the way CDA writes
+them, so that filters shown in the docs also work on a real release. The rows go through build.py,
 so the example always has the layout of a real snapshot. Column descriptions
 come from CDA's API.
 """
@@ -39,23 +40,23 @@ SUBJECTS = [
 # subject number, commons, diagnosis, stage, grade, age, year, vital status, sex, site
 OBSERVATIONS = [
     # Subject 1's stage is on a different row from its diagnosis, as happens in CDA.
-    (1, "gdc", "lung adenocarcinoma", None, "g3", 67, 2017, None, "male", "lung"),
-    (1, "gc", None, "stage iii", None, 68, 2018, "dead", None, None),
-    (2, "gdc", "lung adenocarcinoma", "stage i", "g1", 55, 2017, "alive", "female", "lung"),
-    (3, "pdc", "breast carcinoma", "stage ii", "g2", None, None, None, "female", "breast"),
-    (4, "gc", "colon adenocarcinoma", "stage iv", None, 70, 2018, "dead", "male", "colon"),
-    (5, "gdc", "breast carcinoma", "stage i", "g1", 44, 2015, None, "female", "breast"),
-    (5, "gdc", "ovarian carcinoma", "stage ii", None, 49, 2020, "alive", None, "ovary"),
-    (7, "icdc", "osteosarcoma", None, None, 8, None, None, "male", "bone"),
-    (8, "ctdc", "melanoma", "stage iv", None, 61, 2020, None, "male", "skin"),
+    (1, "gdc", "Adenocarcinoma", None, "High Grade G3", 67, 2017, None, "male", "lung"),
+    (1, "gc", None, "Stage III", None, 68, 2018, "dead", None, None),
+    (2, "gdc", "Adenocarcinoma", "Stage IA", "Low Grade G1", 55, 2017, "alive", "female", "lung"),
+    (3, "pdc", "Infiltrating ductular carcinoma", "Stage II", "Intermediate Grade G2", None, None, None, "female", "breast"),
+    (4, "gc", "Adenocarcinoma", "Stage IV", None, 70, 2018, "dead", "male", "colon"),
+    (5, "gdc", "Infiltrating ductular carcinoma", "Stage I", "Low Grade G1", 44, 2015, None, "female", "breast"),
+    (5, "gdc", "Serous carcinoma", "Stage 2", None, 49, 2020, "alive", None, "ovary"),
+    (7, "icdc", "Osteosarcoma", None, None, 8, None, None, "male", "limb bone"),
+    (8, "ctdc", "Malignant melanoma", "Stage IV", None, 61, 2020, None, "male", "skin of body"),
 ]
 # subject number, commons, type, agent, site
 TREATMENTS = [
-    (1, "gdc", "chemotherapy", "cisplatin", None),
-    (1, "gdc", "radiation therapy", None, "lung"),
-    (3, "pdc", "surgery", None, "breast"),
-    (4, "gc", "chemotherapy", "fluorouracil", None),
-    (8, "ctdc", "immunotherapy", "pembrolizumab", None),
+    (1, "gdc", "Chemotherapy", "Cisplatin", None),
+    (1, "gdc", "Radiation Therapy, NOS", None, "lung"),
+    (3, "pdc", "Surgery, NOS", None, "breast"),
+    (4, "gc", "Chemotherapy", "Fluorouracil", None),
+    (8, "ctdc", "Immunotherapy", "Pembrolizumab", None),
 ]
 # commons, subject numbers, format, category, access, size, number of DRS objects
 FILES = [
@@ -100,7 +101,7 @@ def subjects() -> list[dict]:
         rows.append({
             "subject_id": sid(n), "subject_crdc_id": None, "species": species,
             "year_of_birth": born, "year_of_death": died,
-            "cause_of_death": "cancer" if died else None, "race": None, "ethnicity": None,
+            "cause_of_death": "Cancer-Related Death" if died else None, "race": None, "ethnicity": None,
             **at("subject", commons), "subject_data_source_count": len(commons),
             "subject_id_alias": n,
             "observation_columns": [
