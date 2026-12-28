@@ -1,0 +1,873 @@
+---
+title: "The Cancer Research Data Commons, and where CDA fits"
+vignette: >
+  %\VignetteIndexEntry{The Cancer Research Data Commons, and where CDA fits}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+Cancer data from the National Cancer Institute (NCI) come with many names: GDC,
+PDC, IDC, CPTAC, TCGA, TCIA, dbGaP, DRS and more. Some are places that store
+data. Some are research programs that made the data. Some are services in
+between. This article says which is which, follows one patient through several
+of them, and shows where the Cancer Data Aggregator (CDA) and this package fit.
+A [glossary](#glossary) is at the end.
+
+The numbers come from CDA release 2026-12. The first chunk opens it. The first
+use downloads it, and later uses read your cache.
+
+```{r}
+#| label: open
+library(CancerDataAggregator)
+con <- cda_con("2026-12")
+subjects <- cda_tbl(con, "subject") |> dplyr::collect()
+cda_release(con) |> knitr::kable()
+```
+
+The table lists the version of each source that CDA copied, and when. A
+*subject* in CDA is one patient, or one dog. This release has
+`{r} format(nrow(subjects), big.mark = ",")` of them.
+
+## Why there are several commons
+
+The [Cancer Research Data
+Commons](https://www.cancer.gov/about-nci/organization/cbiit/projects/crdc)
+(CRDC) is NCI's cloud-based home for cancer research data. NCI started it in
+2014 ([Kim et al. 2024](https://doi.org/10.1158/0008-5472.CAN-23-2730)). It is
+not one database. It is a set of *data commons*, which are repositories with
+their own websites, rules and programming interfaces.
+
+The split is mostly by kind of data. (ICDC is split off by species and CTDC by
+kind of study.) The first was the Genomic Data Commons, then one for
+proteomics, and others followed. A commons for one data type can
+offer tools and standards made for that type. Genomic data in the Genomic Data
+Commons, for example, are reprocessed with the same pipelines so that studies
+can be compared ([Wang et al.
+2024](https://doi.org/10.1158/0008-5472.CAN-23-2468)).
+
+The split has a cost. Each commons describes its data in its own way, and one
+patient's data sit in several places. NCI's own authors name these as the two
+biggest hurdles: many data models, and scattered storage ([Brady et al.
+2024](https://doi.org/10.1158/0008-5472.CAN-23-2655)). The CRDC adds services
+that work across commons. CDA is the one for search. It copies descriptions of
+subjects and files from six commons into one set of tables.
+
+## The commons
+
+This chunk builds a table of the seven commons on NCI's [list of data
+commons](https://datacommons.cancer.gov/explore/data-commons) and counts the
+subjects that CDA has for each.
+
+```{r}
+#| label: commons
+commons <- tibble::tribble(
+    ~commons, ~name, ~holds, ~`organized by`, ~access,
+    "GDC", "Genomic Data Commons",
+    "DNA, RNA and methylation data, clinical data",
+    "case, in a project and program", "open and controlled",
+    "PDC", "Proteomic Data Commons",
+    "mass spectrometry proteomics",
+    "case, in a study, project and program", "open",
+    "IDC", "Imaging Data Commons",
+    "radiology and pathology images",
+    "patient, in a collection", "open",
+    "GC", "General Commons",
+    "data that fit no other commons, as submitted",
+    "participant, in a study", "open and controlled",
+    "ICDC", "Integrated Canine Data Commons",
+    "data from pet dogs with cancer",
+    "case (a dog), in a study", "open",
+    "CTDC", "Clinical and Translational Data Commons",
+    "clinical trial and other study data",
+    "participant, in a study", "controlled",
+    "PSDC", "Population Science Data Commons",
+    "population study data",
+    "study", "open and controlled"
+)
+commons$`subjects in CDA` <- vapply(
+    paste0("subject_data_at_", tolower(commons$commons)),
+    function(flag) {
+        if (is.null(subjects[[flag]])) {
+            return("not covered")
+        }
+        format(sum(subjects[[flag]]), big.mark = ",")
+    },
+    ""
+)
+knitr::kable(commons, row.names = FALSE)
+```
+
+Read the counts with three things in mind.
+
+- **They overlap.** A patient with sequencing and images is counted in two rows.
+- **GC has the most subjects.** It takes studies that do not fit
+  elsewhere, so it is not one kind of data. GC was called the Cancer Data
+  Service (CDS) until 2025. Its [release
+  notes](https://github.com/CBIIT/CDS-Data-Releases) record the new name with
+  version 4.0.0 (April 2025). Papers from 2024 use the old one.
+- **CDA does not include PSDC.** NCI's [PSDC
+  page](https://datacommons.cancer.gov/repository/population-science-data-commons)
+  says its portal describes whole studies, not individual participants.
+
+ICDC's subjects are dogs, a useful comparison for human cancer. This counts the
+species that CDA records for subjects in ICDC and elsewhere.
+
+```{r}
+#| label: species
+subjects |>
+    dplyr::count(in_ICDC = subject_data_at_icdc, species) |>
+    knitr::kable()
+```
+
+The missing species (`NA`) are not necessarily humans. CDA just does not say.
+
+## Programs, commons, portals and services
+
+A **program** is a funded research effort. It makes data. A **commons** stores
+data. A **portal** is the website of a commons. So "TCGA data" says who made
+the data, and "GDC data" says where they are. The same program's data can be in
+several commons.
+
+![Who does what. A program makes data, a commons stores them, and services work
+across the commons.](figures/crdc-map.svg){fig-alt="Diagram. A research program
+submits data to a data commons, which serves them through a portal and API.
+TCIA sends public DICOM images to IDC. CDA reads the commons, DCF serves their
+files, and dbGaP permits access to controlled data."}
+
+Some programs you will meet:
+
+- **TCGA**, [The Cancer Genome
+  Atlas](https://www.cancer.gov/ccg/research/genome-sequencing/tcga):
+  molecular profiles of 33 cancer types, begun in 2006.
+- **TARGET**, [Therapeutically Applicable Research to Generate Effective
+  Treatments](https://www.cancer.gov/ccg/research/genome-sequencing/target):
+  genomics of hard-to-treat childhood cancers.
+- **CPTAC**, [Clinical Proteomic Tumor Analysis
+  Consortium](https://gdc.cancer.gov/about-gdc/contributed-genomic-data-cancer-research/clinical-proteomic-tumor-analysis-consortium-cptac):
+  proteins and genomes of the same tumors, called *proteogenomics*.
+- **HTAN**, [Human Tumor Atlas Network](https://humantumoratlas.org/):
+  three-dimensional atlases of tumors as they develop.
+- **CCDI**, [Childhood Cancer Data
+  Initiative](https://www.cancer.gov/research/areas/childhood/childhood-cancer-data-initiative):
+  an effort to share data on childhood cancers.
+
+Where did each program's data go? CDA's `project` table has a row for each
+program *as each commons names it*. This chunk counts subjects by program and
+commons, for these five.
+
+```{r}
+#| label: programs
+programs <- cda_tbl(con, "subject_project") |>
+    dplyr::inner_join(cda_tbl(con, "project"), by = "project_id") |>
+    dplyr::filter(project_type == "program") |>
+    dplyr::select(subject_id, project_id, project_short_name) |>
+    dplyr::collect() |>
+    dplyr::mutate(
+        commons = sub("\\..*", "", project_id),
+        program = toupper(project_short_name),
+        program = dplyr::if_else(
+            program == "CLINICAL PROTEOMIC TUMOR ANALYSIS CONSORTIUM",
+            "CPTAC",
+            program
+        )
+    ) |>
+    dplyr::filter(program %in% c("TCGA", "TARGET", "CPTAC", "HTAN", "CCDI")) |>
+    dplyr::distinct(program, commons, subject_id) |>
+    dplyr::count(program, commons)
+```
+
+A grid of tiles shows both which combinations exist and how big they are.
+
+```{r}
+#| label: programs-plot
+#| fig-cap: "Subjects of five programs in each commons. Blank: none."
+#| fig-alt: >
+#|   Tile grid with programs as rows and commons as columns. CPTAC has subjects
+#|   in GC, GDC, IDC and PDC. TCGA is in GDC and IDC. TARGET is only in GDC.
+#|   HTAN is in GC and IDC. CCDI is in GC, GDC and IDC.
+programs |>
+    ggplot2::ggplot(ggplot2::aes(commons, program, fill = log10(n))) +
+    ggplot2::geom_tile(color = "white", linewidth = 1) +
+    ggplot2::geom_text(ggplot2::aes(label = format(n, big.mark = ","))) +
+    ggplot2::scale_fill_gradient(low = "#eff6fc", high = "#7ab6de") +
+    ggplot2::scale_y_discrete(limits = rev) +
+    ggplot2::labs(x = "Commons", y = "Program") +
+    ggplot2::guides(fill = "none") +
+    ggplot2::theme_minimal(base_size = 12) +
+    ggplot2::theme(panel.grid = ggplot2::element_blank())
+```
+
+Every program here except TARGET has subjects in more than one commons. A blank does not prove that no
+data exist. It means CDA links no subject to that program label in that
+commons. For example, PDC has no TCGA label. This looks up the program that
+PDC gives to TCGA subjects.
+
+```{r}
+#| label: tcga-pdc
+tcga <- cda_tbl(con, "subject_project") |>
+    dplyr::inner_join(cda_tbl(con, "project"), by = "project_id") |>
+    dplyr::filter(
+        project_type == "program",
+        project_short_name == "TCGA"
+    ) |>
+    dplyr::pull(subject_id)
+cda_tbl(con, "subject_project") |>
+    dplyr::inner_join(cda_tbl(con, "project"), by = "project_id") |>
+    dplyr::filter(
+        subject_id %in% !!tcga,
+        project_type == "program",
+        project_data_at_pdc
+    ) |>
+    dplyr::count(project_short_name) |>
+    dplyr::collect() |>
+    knitr::kable()
+```
+
+So PDC does have TCGA patients. It files their proteomics under CPTAC, which
+did that work. A program label tells you how a commons filed the data, not
+where the patient was first enrolled.
+
+Other names you will meet are not commons:
+
+- **TCIA**, [The Cancer Imaging
+  Archive](https://www.cancerimagingarchive.net/about-the-cancer-imaging-archive-tcia/),
+  is an NCI-funded service that removes identifying information from cancer
+  images and publishes them ([Clark et al.
+  2013](https://doi.org/10.1007/s10278-013-9622-7)). IDC copies all DICOM files
+  of TCIA's public collections and some of its pathology slides ([IDC
+  guide](https://learn.canceridc.dev/data/introduction)). DICOM is the standard
+  file format of medical imaging. Some restricted TCIA images are in GC or CTDC
+  instead.
+- **dbGaP**, the database of Genotypes and Phenotypes at the National Center
+  for Biotechnology Information, is where you [apply for controlled human
+  data](https://grants.nih.gov/policy-and-compliance/policy-topics/sharing-policies/accessing-data/dbgap).
+  Its study numbers start with `phs`.
+- **DCF**, the [Data Commons
+  Framework](https://datacommons.cancer.gov/explore/core-services), is the CRDC
+  service that gives files permanent identifiers and checks who may read them.
+- **DRS**, the [Data Repository
+  Service](https://ga4gh.github.io/data-repository-service-schemas/), is a
+  standard from the Global Alliance for Genomics and Health. You give a server a
+  file's identifier, and it says what the file is and how to get it.
+
+## One patient, several names
+
+CPTAC studied a kidney cancer, clear cell renal cell carcinoma, with genomic
+and protein measurements of tumors and nearby normal tissue ([Clark et al.
+2019](https://doi.org/10.1016/j.cell.2019.10.007)). Let us follow one patient
+from the kidney data that ships with this package. `kidney.rds` holds RNA from
+GDC and protein from PDC, built by `inst/scripts/make-kidney-data.R`.
+
+```{r}
+#| label: patient
+patient <- "CPTAC.C3N-00310"
+kidney <- readRDS(
+    system.file("extdata", "kidney.rds", package = "CancerDataAggregator")
+)
+kidney$samples |>
+    dplyr::filter(subject_id == patient) |>
+    dplyr::select(sample_id, tissue, protein_aliquot_id, rna_file_id) |>
+    knitr::kable()
+```
+
+The patient has a tumor sample and a normal sample. Each has a protein
+identifier from PDC and an RNA file identifier from GDC. These are identifiers
+of *samples and files*. Next come the identifiers of the *patient*.
+
+```{r}
+#| label: patient-flags
+subjects |>
+    dplyr::filter(subject_id == patient) |>
+    dplyr::select(
+        species,
+        year_of_birth,
+        year_of_death,
+        dplyr::starts_with("subject_data_at_")
+    ) |>
+    t() |>
+    knitr::kable()
+```
+
+CDA finds this patient in GDC, PDC, IDC and also GC. The `subject_upstream`
+table holds what each calls them.
+
+```{r}
+#| label: patient-ids
+cda_tbl(con, "subject_upstream") |>
+    dplyr::filter(subject_id == patient) |>
+    dplyr::arrange(upstream_source, upstream_field) |>
+    dplyr::select(-subject_id) |>
+    dplyr::collect() |>
+    knitr::kable()
+```
+
+All four commons know the CPTAC identifier `C3N-00310`. Each also has its own
+internal identifier, and these differ. Their APIs often want the internal one,
+such as GDC's `case.case_id`. GC also records a dbGaP subject number. The
+matching by name works here because CPTAC used one identifier everywhere. Do
+not assume that for other programs.
+
+Now the projects. The figure has one column per source and one box per project
+that CDA links to the patient.
+
+```{r}
+#| label: patient-projects
+projects <- cda_tbl(con, "subject_project") |>
+    dplyr::filter(subject_id == patient) |>
+    dplyr::inner_join(cda_tbl(con, "project"), by = "project_id") |>
+    dplyr::select(project_id, project_type, project_short_name) |>
+    dplyr::collect()
+types <- c("program", "project", "study", "collection", "dbgap_study")
+boxes <- projects |>
+    dplyr::mutate(
+        source = sub("\\..*", "", project_id),
+        type = factor(project_type, types),
+        label = paste0(
+            sub("dbgap_study", "dbGaP study", project_type),
+            ": ",
+            project_short_name
+        ),
+        label = vapply(
+            strwrap(label, 22, simplify = FALSE),
+            paste,
+            "",
+            collapse = "\n"
+        ),
+        lines = lengths(strsplit(label, "\n")) + 0.7
+    ) |>
+    dplyr::arrange(source, type, label) |>
+    dplyr::group_by(source) |>
+    dplyr::mutate(y = cumsum(lines) - lines / 2) |>
+    dplyr::ungroup()
+```
+
+```{r}
+#| label: patient-figure
+#| fig-width: 9
+#| fig-height: 5
+#| fig-cap: "Projects of CPTAC.C3N-00310 as each source names them."
+#| fig-alt: >
+#|   Five columns, GC, GDC, IDC, PDC and dbGaP. Each lists the CPTAC program,
+#|   projects, studies or collection that contain the patient. PDC has the most
+#|   entries, several of them studies.
+boxes |>
+    ggplot2::ggplot(ggplot2::aes(source, y)) +
+    ggplot2::geom_label(
+        ggplot2::aes(label = label, fill = type),
+        size = 3,
+        lineheight = 0.95
+    ) +
+    ggplot2::scale_fill_manual(
+        values = c(
+            program = "#fbe3ba",
+            project = "#cfe8f8",
+            study = "#c5e9dc",
+            collection = "#f4d3e4",
+            dbgap_study = "#f7f3a8"
+        )
+    ) +
+    ggplot2::scale_x_discrete(position = "top") +
+    ggplot2::scale_y_reverse(expand = ggplot2::expansion(add = 1)) +
+    ggplot2::labs(x = "Source that names the project", y = NULL) +
+    ggplot2::guides(fill = "none") +
+    ggplot2::theme_minimal(base_size = 12) +
+    ggplot2::theme(
+        axis.text.y = ggplot2::element_blank(),
+        panel.grid = ggplot2::element_blank()
+    )
+```
+
+One patient, `{r} nrow(projects)` project rows. They are not
+`{r} nrow(projects)` separate efforts. Each commons has its own program,
+project, study or collection for the same CPTAC work. PDC has several studies,
+such as separate ones for proteins and phosphorylated proteins
+(phosphoproteome). Short names can mislead. A GC study called
+`GBMconfirmatory` holds this kidney patient, although GBM usually means
+glioblastoma, a brain tumor. CDA gives its full name as "CPTAC Pan-Cancer".
+
+### What each commons says about the patient
+
+The `observation` table holds clinical facts. Here are all of this patient's
+rows, with the commons that each came from.
+
+```{r}
+#| label: patient-observations
+observations <- cda_tbl(con, "observation") |>
+    dplyr::filter(subject_id == patient) |>
+    dplyr::collect()
+flags <- grep("^observation_data_at_", names(observations), value = TRUE)
+observations$commons <- toupper(sub(".*_", "", flags))[
+    max.col(as.matrix(observations[flags]))
+]
+observations |>
+    dplyr::arrange(commons, observation_id_alias) |>
+    dplyr::select(
+        commons,
+        sex,
+        diagnosis,
+        stage,
+        grade,
+        observed_anatomic_site,
+        vital_status,
+        year_of_observation,
+        age_at_observation
+    ) |>
+    knitr::kable()
+```
+
+This table is the best reason to look before you analyze.
+
+- **One patient has many rows.** Some hold only a sex or a vital status.
+- **Commons word the diagnosis differently.** GDC and PDC say renal cell
+  carcinoma, IDC says clear cell adenocarcinoma, and GC only says a malignant
+  neoplasm (a cancer of no stated type).
+- **Stage and grade are not everywhere.** IDC's rows have neither.
+- **Years can disagree.** IDC has rows dated 1999 and others dated 2016. CDA
+  warns that commons may mask or shift dates to protect privacy, so do not
+  compare years or ages across commons.
+- **Vital status disagrees.** Rows say both `alive` and `dead`. The
+  patient's `year_of_death` above is 2020, and GDC's own case record says the
+  patient died. The dated rows that say `alive` may describe an earlier visit.
+  CDA does not say.
+
+## CDA's data model
+
+CDA's job is to link records. This package gives you its links as ten tables.
+The diagram shows their keys and how rows relate.
+
+![The ten tables. Lines join a foreign key to the primary key it points
+to.](figures/cda-tables.svg){fig-alt="Entity-relationship diagram. subject is
+in the center. observation, treatment and subject_upstream each have many rows
+per subject. subject_project links subject to project. file_subject links
+subject to file. file_project links file to project. source is not linked."}
+
+`cda_tables()` gives the size and meaning of the seven tables loaded by default.
+
+```{r}
+#| label: tables
+cda_tables(con) |> knitr::kable()
+```
+
+With `files = TRUE`, three more tables appear: `file` (4,043,454 rows),
+`file_subject` (5,838,349) and `file_project` (11,270,017). They are too large
+to download while this article builds, so those counts were run beforehand.
+
+How many rows does one subject have in each linked table? This chunk counts.
+
+```{r}
+#| label: cardinality
+linked <- c("observation", "treatment", "subject_upstream", "subject_project")
+lapply(linked, function(table) {
+    per_subject <- cda_tbl(con, table) |>
+        dplyr::count(subject_id) |>
+        dplyr::collect()
+    tibble::tibble(
+        table = table,
+        `subjects with rows` = nrow(per_subject),
+        `subjects without` = nrow(subjects) - nrow(per_subject),
+        `median rows` = stats::median(per_subject$n),
+        `most rows` = max(per_subject$n)
+    )
+}) |>
+    dplyr::bind_rows() |>
+    knitr::kable()
+```
+
+Every subject has an identifier and a project. Many have no observation, and
+most have no treatment. That is missing information, not proof that the patient
+had no treatment. So joining `treatment` to `subject` with an inner join silently
+drops most subjects.
+
+Two columns are empty in this release: `subject_crdc_id` and `file_crdc_id`.
+They are reserved for identifiers that the CRDC has not issued here. Join on
+`subject_id` and `file_id_alias`, within one release.
+
+### Why observations are not merged
+
+Each observation row comes from exactly one commons. This checks it.
+
+```{r}
+#| label: one-commons
+cda_tbl(con, "observation") |>
+    dplyr::mutate(
+        commons = as.integer(observation_data_at_gdc) +
+            as.integer(observation_data_at_pdc) +
+            as.integer(observation_data_at_idc) +
+            as.integer(observation_data_at_gc) +
+            as.integer(observation_data_at_icdc) +
+            as.integer(observation_data_at_ctdc)
+    ) |>
+    dplyr::count(commons) |>
+    dplyr::collect() |>
+    knitr::kable()
+```
+
+We did not find CDA's reason written down. The patient above shows what merging
+would require: choosing between two wordings of a diagnosis, two years and two
+vital statuses. Keeping the rows leaves that choice to you, and keeps the
+provenance. Disagreement is common. This counts subjects with more than one
+distinct diagnosis.
+
+```{r}
+#| label: diagnoses
+several <- cda_tbl(con, "observation") |>
+    dplyr::filter(!is.na(diagnosis)) |>
+    dplyr::distinct(subject_id, diagnosis) |>
+    dplyr::count(subject_id) |>
+    dplyr::collect()
+tibble::tibble(
+    `subjects with a diagnosis` = nrow(several),
+    `with two or more` = sum(several$n > 1)
+) |>
+    knitr::kable()
+```
+
+Some of those are two wordings, as here. Others may be two tumors. The table
+cannot tell you which.
+
+### What a file is
+
+A row of `file` is one file at GDC, PDC, GC, ICDC or CTDC. At IDC it is one
+DICOM *series*: a set of images from one scan or one slide, stored as a folder
+of `.dcm` files. Its `size` is the total, its `file_id` is the folder name, and
+`drs_count` says how many DRS objects (images) it has. CDA notes that IDC's
+series identifiers can change between IDC versions. So do not count "files"
+across commons as if they were the same unit.
+
+For GDC files in this release, `file_type` holds a number such as `2348`
+instead of a name. The value is the same in CDA's API. Filter on `category`
+and `format` instead.
+
+This code gets the patient's files. It needs the file tables, so it is not run
+here.
+
+```{r}
+#| label: patient-files
+#| eval: false
+con_files <- cda_con("2026-12", files = TRUE)
+cda_files(con_files, patient) |>
+    dplyr::count(
+        file_data_at_gc,
+        file_data_at_gdc,
+        file_data_at_idc,
+        file_data_at_pdc,
+        access
+    ) |>
+    dplyr::collect()
+```
+
+Run on release 2026-12, it gave these numbers of files.
+
+| Commons | open | controlled | no value |
+|---|---:|---:|---:|
+| GC | 0 | 47 | 0 |
+| GDC | 46 | 161 | 95 |
+| IDC | 32 | 0 | 0 |
+| PDC | 185 | 0 | 0 |
+
+IDC's 32 series are 7 CT (computed tomography) scans, 20 radiotherapy structure
+sets (outlines drawn on the scans) and 5 slide images. The GDC files with no
+value are index files that accompany other files.
+
+## How the commons overlap
+
+The six yes/no columns of `subject` tell which commons have each subject. This
+chunk counts every combination that occurs.
+
+```{r}
+#| label: overlap
+at <- paste0("subject_data_at_", c("gdc", "pdc", "idc", "gc", "icdc", "ctdc"))
+overlap <- subjects |> dplyr::count(dplyr::pick(dplyr::all_of(at)))
+overlap$combination <- apply(overlap[at], 1, function(row) {
+    paste(toupper(sub(".*_", "", at))[row], collapse = " + ")
+})
+overlap$size <- paste(rowSums(overlap[at]), "commons")
+```
+
+The counts range from a handful to over a hundred thousand, so the axis is
+logarithmic: each grid step is ten times the last. Dots, not bars, because a bar
+on a log axis would suggest sizes it does not show.
+
+```{r}
+#| label: overlap-plot
+#| fig-width: 8
+#| fig-height: 6.5
+#| fig-cap: "Subjects in each combination of commons, CDA release 2026-12."
+#| fig-alt: >
+#|   Dot plot on a log scale, grouped by the number of commons. Single commons
+#|   dominate, led by GC and IDC. The largest pair is GDC with IDC. Only one
+#|   combination has four commons, GC, GDC, IDC and PDC.
+overlap |>
+    ggplot2::ggplot(ggplot2::aes(n, stats::reorder(combination, n))) +
+    ggplot2::geom_point(size = 2.5, color = "#0072b2") +
+    ggplot2::geom_text(
+        ggplot2::aes(label = format(n, big.mark = ",", trim = TRUE)),
+        hjust = -0.2,
+        size = 3.2
+    ) +
+    ggplot2::scale_x_log10(
+        labels = function(x) format(x, big.mark = ",", scientific = FALSE),
+        expand = ggplot2::expansion(mult = c(0.05, 0.15))
+    ) +
+    ggplot2::facet_grid(size ~ ., scales = "free_y", space = "free_y") +
+    ggplot2::labs(x = "Subjects (log scale)", y = NULL) +
+    ggplot2::theme_bw(base_size = 12) +
+    ggplot2::theme(strip.text.y = ggplot2::element_text(angle = 0))
+```
+
+Most subjects are in one commons only:
+`{r} round(100 * mean(rowSums(subjects[at]) == 1))` percent.
+`{r} format(sum(subjects$subject_data_at_gdc & subjects$subject_data_at_pdc & subjects$subject_data_at_idc), big.mark = ",")`
+subjects are in all of GDC, PDC and IDC, which is the group for combined
+genomic, protein and image studies. The counts show only matches that CDA made.
+If CDA failed to link two records of one person, they appear as two subjects.
+Being in a commons also does not say which data types a subject has there.
+
+## Open and controlled data
+
+CDA's descriptions are public. The data files are of two kinds.
+
+- **Open** files need no permission. Terms of use still apply, such as citing
+  the source. Most of IDC is licensed CC BY and a small part CC BY-NC (no
+  commercial use).
+- **Controlled** files hold data that could identify a participant, such as raw
+  sequences and germline variants. You need approval for each study.
+
+This is what CDA's `access` column says, counted on release 2026-12 with
+`files = TRUE`.
+
+| Commons | open files | controlled files | no value |
+|---|---:|---:|---:|
+| CTDC | 0 | 0 | 57,660 |
+| GC | 36,278 | 813,016 | 0 |
+| GDC | 390,418 | 946,942 | 533,137 |
+| ICDC | 4,739 | 0 | 0 |
+| IDC | 1,043,762 | 0 | 0 |
+| PDC | 217,502 | 0 | 0 |
+
+Some files have no value. A filter on `access == "open"` or
+`access == "controlled"` drops them without saying so. They are GDC's index
+files and all of CTDC's files. NCI says that [all CTDC data are
+controlled](https://datacommons.cancer.gov/explore/data-commons).
+
+What you need to do, by commons:
+
+| Commons | Open data | Controlled data |
+|---|---|---|
+| GDC | download, no login | eRA Commons login, dbGaP approval, GDC token |
+| GC | no approval needed | dbGaP approval, access through the cloud |
+| CTDC | none | approval; see the CTDC portal |
+| PDC, IDC, ICDC | no approval needed | none |
+
+eRA Commons is NIH's account system for researchers. For dbGaP, the
+[request](https://grants.nih.gov/policy-and-compliance/policy-topics/sharing-policies/accessing-data/dbgap)
+must come from a senior investigator, such as a faculty member. Students and
+postdocs cannot file it, but can work under an approved project. The
+institution's signing official co-signs, a data access committee decides, and
+approval lasts a year. Then GDC gives you a
+[token](https://gdc.cancer.gov/access-data/data-access-processes-and-tools) for
+downloads. GC data are reached through NCI's cloud platform, the [Seven Bridges
+Cancer Genomics
+Cloud](https://datacommons.cancer.gov/repository/general-commons).
+
+### Getting one open file from three commons
+
+The code below was run when this article was written. It is not run when the
+article builds. It uses `con_files` from above. First GDC: take the patient's
+gene expression count files and download one.
+
+```{r}
+#| label: get-gdc
+#| eval: false
+files <- cda_files(con_files, patient)
+rna <- files |>
+    dplyr::filter(
+        file_data_at_gdc,
+        access == "open",
+        category == "Transcriptome Profiling",
+        size > 4e6
+    ) |>
+    dplyr::arrange(file_id) |>
+    head(1) |>
+    dplyr::pull(file_id)
+path <- GenomicDataCommons::gdcdata(rna)
+read.delim(path, comment.char = "#") |> head()
+```
+
+PDC gives a temporary download address through its GraphQL API, a query
+language for web services. `acceptDUA: true` accepts PDC's data use agreement.
+
+```{r}
+#| label: get-pdc
+#| eval: false
+psm <- files |>
+    dplyr::filter(
+        file_data_at_pdc,
+        category == "Peptide Spectral Matches",
+        format == "TSV"
+    ) |>
+    dplyr::arrange(size, file_id) |>
+    head(1) |>
+    dplyr::collect()
+query <- '{filesPerStudy(pdc_study_id: "PDC000127"
+    data_category: "Peptide Spectral Matches" acceptDUA: true)
+    {file_id file_name signedUrl {url}}}'
+listing <- httr2::request("https://pdc.cancer.gov/graphql") |>
+    httr2::req_body_json(list(query = query)) |>
+    httr2::req_perform() |>
+    httr2::resp_body_json(simplifyVector = TRUE)
+study_files <- listing$data$filesPerStudy
+url <- study_files$signedUrl$url[study_files$file_id == psm$file_id]
+httr2::request(url) |> httr2::req_perform(path = tempfile())
+```
+
+IDC files are in public cloud buckets (online folders). A series is a folder
+named by `file_id`. This lists the images of one CT series. Some series are in
+another of IDC's buckets, which [idc-index](https://github.com/ImagingDataCommons/idc-index)
+handles for you.
+
+```{r}
+#| label: get-idc
+#| eval: false
+ct <- files |>
+    dplyr::filter(file_data_at_idc, category == "Computed Tomography") |>
+    dplyr::arrange(size, file_id) |>
+    head(1) |>
+    dplyr::collect()
+listing <- httr2::request("https://idc-open-data.s3.amazonaws.com") |>
+    httr2::req_url_query(
+        `list-type` = 2,
+        prefix = paste0(ct$file_id, "/")
+    ) |>
+    httr2::req_perform() |>
+    httr2::resp_body_string()
+regmatches(
+    listing,
+    gregexpr("(?<=<Key>)[^<]+", listing, perl = TRUE)
+)[[1]]
+```
+
+For any other file with a `drs_id`, ask the CRDC's DRS server what it is.
+Metadata come back even for controlled files; the file itself needs approval.
+
+```{r}
+#| label: get-drs
+#| eval: false
+one <- files |>
+    dplyr::filter(!is.na(drs_id)) |>
+    head(1) |>
+    dplyr::collect()
+httr2::request("https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects") |>
+    httr2::req_url_path_append(one$drs_id) |>
+    httr2::req_perform() |>
+    httr2::resp_body_json()
+```
+
+## Related packages
+
+CDA finds patients and identifiers. Other tools fetch and analyze the data.
+
+![Where this package sits in an
+analysis.](figures/cda-workflow.svg){fig-alt="Three steps. First,
+CancerDataAggregator finds subjects, identifiers and files. Second, a tool for
+each commons downloads them: GenomicDataCommons or TCGAbiolinks for GDC, the
+PDC API or CPTACdata for PDC, idc-index for IDC, DRS identifiers for GC, ICDC
+and CTDC. Third, R and Bioconductor analyze the data."}
+
+R packages, from [Bioconductor](https://bioconductor.org/):
+
+| Package | What it does | With or instead of this package |
+|---|---|---|
+| [GenomicDataCommons](https://bioconductor.org/packages/GenomicDataCommons/) | searches and downloads GDC through its API | **with**: give it GDC case and file identifiers. **instead**: GDC only, or GDC fields that CDA does not keep |
+| [TCGAbiolinks](https://bioconductor.org/packages/TCGAbiolinks/) | downloads, prepares and analyzes open GDC data | **instead** for a GDC-only analysis |
+| [TCGAutils](https://bioconductor.org/packages/TCGAutils/) | helpers for TCGA data, such as translating identifiers | **instead** for TCGA identifiers |
+| [curatedTCGAData](https://bioconductor.org/packages/curatedTCGAData/) | curated TCGA data as `MultiAssayExperiment` objects | **instead** for TCGA multi-omics |
+| [CPTACdata](https://bioconductor.org/packages/devel/bioc/html/CPTACdata.html) (development version only) | adds PDC protein data to TCGA objects; also gets CPTAC-2 and CPTAC-3 cohorts | **instead** of querying PDC yourself for those cohorts |
+| [HTAN](https://bioconductor.org/packages/HTAN/) | open HTAN Phase 1 data, with biospecimen and provenance details | **instead** for HTAN. CDA lacks those details |
+| [AnVILGCP](https://bioconductor.org/packages/AnVILGCP/) | `drs_nci_crdc()` looks up CRDC DRS identifiers | **with**: pass it `drs://nci-crdc.datacommons.io/<drs_id>` |
+| [imageTCGA](https://bioconductor.org/packages/imageTCGA/) | a Shiny app to explore TCGA diagnostic slides | **instead** for browsing TCGA slides |
+| [imageFeatureTCGA](https://bioconductor.org/packages/imageFeatureTCGA/) | adds features computed from TCGA slides to curatedTCGAData objects | **instead** for TCGA slide features |
+
+Python and command line tools. In R you can call Python ones with the
+`reticulate` package.
+
+| Tool | What it does | With or instead of this package |
+|---|---|---|
+| [cdapython](https://github.com/CancerDataAggregator/cdapython) | CDA's own client for its live API | **instead** when you want CDA's current release. This package keeps a fixed one |
+| [idc-index](https://github.com/ImagingDataCommons/idc-index) | searches IDC metadata and downloads images | **with**: give it IDC patient identifiers, or CDA's `file_id` as `crdc_series_uuid` |
+| [cptac](https://github.com/PayneLab/cptac) | processed CPTAC tables; its page reports trouble with its data host | **instead** for CPTAC analysis tables |
+| [tcia-utils](https://github.com/kirbyju/tcia_utils) | searches and downloads TCIA | **instead** for images that are only in TCIA |
+| [GDC Data Transfer Tool](https://gdc.cancer.gov/access-data/gdc-data-transfer-tool) | large or controlled GDC downloads | **with**: give it GDC file identifiers |
+
+We searched Bioconductor and CRAN package descriptions and found no R package
+made for ICDC, CTDC or PSDC. A search of descriptions can miss some. For more
+on the commons themselves, see the reviews of the
+[CRDC](https://doi.org/10.1158/0008-5472.CAN-23-2468),
+[PDC](https://doi.org/10.1158/2767-9764.CRC-24-0243) and
+[IDC](https://doi.org/10.1158/0008-5472.CAN-21-0950), and HTAN's
+[data sharing paper](https://doi.org/10.1038/s41592-025-02643-0).
+
+## Glossary {#glossary}
+
+| Term | Meaning |
+|---|---|
+| API | application programming interface: how programs talk to a service |
+| CCDI | Childhood Cancer Data Initiative |
+| CDA | Cancer Data Aggregator: links descriptions across commons |
+| CDS | Cancer Data Service, the old name of GC |
+| CPTAC | Clinical Proteomic Tumor Analysis Consortium |
+| CRDC | Cancer Research Data Commons: NCI's set of data commons |
+| CT | computed tomography |
+| CTDC | Clinical and Translational Data Commons |
+| dbGaP | database of Genotypes and Phenotypes: controls access |
+| DCF | Data Commons Framework: file identifiers and authorization |
+| DICOM | Digital Imaging and Communications in Medicine, an image standard |
+| DRS | Data Repository Service, a standard for finding files by identifier |
+| eRA | electronic Research Administration, NIH's grant system |
+| GC | General Commons |
+| GDC | Genomic Data Commons |
+| HTAN | Human Tumor Atlas Network |
+| ICDC | Integrated Canine Data Commons |
+| IDC | Imaging Data Commons |
+| NCI, NIH | National Cancer Institute, part of the National Institutes of Health |
+| PDC | Proteomic Data Commons |
+| PSDC | Population Science Data Commons |
+| TARGET | Therapeutically Applicable Research to Generate Effective Treatments |
+| TCGA | The Cancer Genome Atlas |
+| TCIA | The Cancer Imaging Archive |
+| UUID | universally unique identifier, a long random-looking code |
+
+## References
+
+- Brady A, Charbonneau A, Grossman RL, et al. (2024). NCI Cancer Research Data
+  Commons: core standards and services. *Cancer Research* 84:1384-1387.
+  <https://doi.org/10.1158/0008-5472.CAN-23-2655>
+- Clark DJ, Dhanasekaran SM, Petralia F, et al. (2019). Integrated
+  proteogenomic characterization of clear cell renal cell carcinoma. *Cell*
+  179:964-983. <https://doi.org/10.1016/j.cell.2019.10.007>
+- Clark K, Vendt B, Smith K, et al. (2013). The Cancer Imaging Archive (TCIA):
+  maintaining and operating a public information repository. *Journal of Digital
+  Imaging* 26:1045-1057. <https://doi.org/10.1007/s10278-013-9622-7>
+- de Bruijn I, Nikolov M, Lau C, et al. (2025). Sharing data from the Human
+  Tumor Atlas Network through standards, infrastructure and community
+  engagement. *Nature Methods* 22:664-671.
+  <https://doi.org/10.1038/s41592-025-02643-0>
+- Fedorov A, Longabaugh WJR, Pot D, et al. (2021). NCI Imaging Data Commons.
+  *Cancer Research* 81:4188-4193. <https://doi.org/10.1158/0008-5472.CAN-21-0950>
+- Kim E, Davidsen T, Davis-Dusenbery BN, et al. (2024). NCI Cancer Research
+  Data Commons: lessons learned and future state. *Cancer Research*
+  84:1404-1409. <https://doi.org/10.1158/0008-5472.CAN-23-2730>
+- Thangudu RR, Holck M, Singhal D, et al. (2024). NCI's Proteomic Data Commons:
+  a cloud-based proteomics repository. *Cancer Research Communications*
+  4:2480-2488. <https://doi.org/10.1158/2767-9764.CRC-24-0243>
+- Wang Z, Davidsen TM, Kuffel GR, et al. (2024). NCI Cancer Research Data
+  Commons: resources to share key cancer data. *Cancer Research* 84:1388-1395.
+  <https://doi.org/10.1158/0008-5472.CAN-23-2468>
+
+## Session information
+
+```{r}
+#| label: session
+DBI::dbDisconnect(con)
+sessionInfo()
+```
