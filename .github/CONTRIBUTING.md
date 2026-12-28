@@ -33,7 +33,7 @@ just hooks   # check formatting and lints on every commit
 1. Branch from `devel`, and open the pull request against `devel`.
 2. Add a test. Tests run offline against the example snapshot in
    `inst/extdata/example`, whose subjects are invented. To change it, edit
-   `inst/scripts/make-example.R` and run `just example`.
+   `etl/example.py` and run `just example`.
 3. Run `just document` if you changed a roxygen comment. Never edit `man/` or
    `NAMESPACE` by hand.
 4. Run `just format lint test check`. CI runs the same checks.

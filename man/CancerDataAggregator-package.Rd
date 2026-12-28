@@ -6,7 +6,7 @@
 \alias{CancerDataAggregator}
 \title{CancerDataAggregator: Query NCI Cancer Data Aggregator Metadata Across Commons}
 \description{
-An unofficial client for the metadata in the Cancer Data Aggregator (CDA) of the National Cancer Institute, which links subjects across the data commons of the Cancer Research Data Commons, such as the Genomic, Proteomic and Imaging Data Commons. Snapshots of the CDA tables, stored as Parquet files, are queried locally through DuckDB with dplyr or SQL. Each snapshot holds one CDA release, so that results can be reproduced later. The package handles metadata only, not data files.
+An unofficial client for the metadata in the Cancer Data Aggregator (CDA) of the National Cancer Institute, which links subjects and files across the data commons of the Cancer Research Data Commons, such as the Genomic, Proteomic and Imaging Data Commons. Snapshots of the CDA tables are downloaded once as Parquet files and queried locally through DuckDB with dplyr or SQL. Each snapshot holds one CDA release, so that results can be reproduced later. The package handles metadata only, not data files.
 }
 \seealso{
 Useful links:

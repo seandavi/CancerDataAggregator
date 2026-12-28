@@ -30,6 +30,8 @@ jobs:
       - uses: etiennebacher/setup-jarl@eabf7e572f2991d165059007531b9bbe2987e39c # v0.1.1
         with:
           version: "0.7.1" # the same version as in the justfile
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uvx ruff@0.14.0 check etl
 
   coverage:
     runs-on: ubuntu-latest
