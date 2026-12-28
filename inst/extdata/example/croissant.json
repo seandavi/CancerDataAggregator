@@ -129,7 +129,7 @@
    "@type": "cr:RecordSet",
    "@id": "subject",
    "name": "subject",
-   "description": "One row per subject (a patient, or a dog in ICDC), with the commons that hold data on it.",
+   "description": "One row per subject, with the commons that hold data on it. Most subjects are patients; some are animals, cell lines or laboratory controls.",
    "field": [
     {
      "@type": "cr:Field",

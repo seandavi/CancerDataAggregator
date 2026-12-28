@@ -61,6 +61,13 @@ biospecimen <- biospecimen[
     biospecimen$disease_type == "Clear Cell Renal Cell Carcinoma" &
         biospecimen$aliquot_submitter_id %in% aliquot,
 ]
+tissues <- c("Primary Tumor" = "tumor", "Solid Tissue Normal" = "normal")
+stopifnot(
+    biospecimen$sample_type %in% names(tissues),
+    # one protein column per aliquot, and one aliquot per sample
+    sum(aliquot %in% biospecimen$aliquot_submitter_id) == nrow(biospecimen),
+    !anyDuplicated(biospecimen$sample_submitter_id)
+)
 
 # 3. RNA from GDC
 gdc_cases <- ids$upstream_id[ids$upstream_source == "GDC"]
@@ -76,6 +83,7 @@ files <- GenomicDataCommons::files() |>
         c("file_id", "cases.samples.submitter_id")
     ) |>
     GenomicDataCommons::results_all()
+stopifnot(vapply(files$cases, nrow, 1L) == 1L)
 rna_samples <- lapply(
     files$cases,
     function(case) unique(case$samples[[1]]$submitter_id)
@@ -83,26 +91,31 @@ rna_samples <- lapply(
 # A few files hold RNA pooled from several samples of a patient. Leave them
 # out: their protein was measured on one sample.
 one <- lengths(rna_samples) == 1L
+message(sum(!one), " RNA files are pools of several samples and are left out")
 rna_files <- data.frame(
     rna_file_id = files$file_id[one],
     sample_id = unlist(rna_samples[one])
 )
-
 samples <- merge(
     biospecimen,
     rna_files,
     by.x = "sample_submitter_id",
     by.y = "sample_id"
 )
-samples <- samples[!duplicated(samples$sample_submitter_id), ]
+# If a sample has several RNA files, take the first by file identifier.
+samples <- samples[order(samples$rna_file_id), ]
+extra <- duplicated(samples$sample_submitter_id)
+message(sum(extra), " further RNA files of the same samples are left out")
+samples <- samples[!extra, ]
 # Clark et al. (2019, STAR Methods) removed this normal sample because its RNA
 # and protein do not match. Here too, it agrees least of all samples.
 samples <- samples[samples$aliquot_submitter_id != "CPT0012090003", ]
-samples <- merge(samples, ids, by.x = "case_id", by.y = "upstream_id")
+pdc_ids <- ids[ids$upstream_source == "PDC", ]
+samples <- merge(samples, pdc_ids, by.x = "case_id", by.y = "upstream_id")
 samples <- data.frame(
     sample_id = samples$sample_submitter_id,
     subject_id = samples$subject_id,
-    tissue = ifelse(samples$sample_type == "Primary Tumor", "tumor", "normal"),
+    tissue = unname(tissues[samples$sample_type]),
     pdc_case_id = samples$case_id,
     protein_aliquot_id = samples$aliquot_submitter_id,
     rna_file_id = samples$rna_file_id
@@ -122,11 +135,13 @@ read_star <- function(id) {
     star[startsWith(star$gene_id, "ENSG"), ]
 }
 star <- lapply(samples$rna_file_id, read_star)
+stopifnot(vapply(star, \(x) identical(x$gene_id, star[[1]]$gene_id), NA))
 counts <- vapply(star, `[[`, integer(nrow(star[[1]])), "unstranded")
 tpm <- vapply(star, `[[`, numeric(nrow(star[[1]])), "tpm_unstranded")
 samples$rna_library_size <- colSums(counts)
 
-# 4. Genes measured both ways: two pathways and a random background
+# 4. Genes measured both ways: two pathways, four markers of ccRCC, and 1,000
+# genes drawn at random from the rest as a background
 genes <- star[[1]][, c("gene_id", "gene_name", "gene_type")]
 genes$row <- seq_len(nrow(genes))
 genes <- genes[
@@ -143,15 +158,20 @@ in_go <- function(id) {
             "GOALL"
         ))$SYMBOL
 }
-genes$pathway <- "other"
-genes$pathway[in_go("GO:0061621")] <- "glycolysis" # canonical glycolysis
-genes$pathway[in_go("GO:0006119")] <- "oxidative phosphorylation"
+go <- c(
+    "glycolysis" = "GO:0061621", # canonical glycolysis
+    "oxidative phosphorylation" = "GO:0006119"
+)
+genes$pathway <- NA_character_
+genes$pathway[
+    genes$gene_name %in% c("CA9", "VEGFA", "SLC2A1", "VHL")
+] <- "marker"
+for (pathway in names(go)) {
+    genes$pathway[in_go(go[[pathway]])] <- pathway
+}
 set.seed(20261228)
-other <- sample(which(genes$pathway == "other"), 1000)
-markers <- which(genes$gene_name %in% c("CA9", "VEGFA", "SLC2A1", "VHL"))
-genes <- genes[
-    sort(unique(c(which(genes$pathway != "other"), other, markers))),
-]
+genes$pathway[sample(which(is.na(genes$pathway)), 1000)] <- "background"
+genes <- genes[!is.na(genes$pathway), ]
 
 name <- function(x) {
     dimnames(x) <- list(genes$gene_name, samples$sample_id)
@@ -168,6 +188,17 @@ kidney <- list(
     rna_tpm = name(signif(tpm[genes$row, ], 4)),
     protein_log2_ratio = name(
         round(protein[genes$gene_name, samples$protein_aliquot_id], 3)
+    ),
+    provenance = list(
+        retrieved = as.character(Sys.Date()),
+        cda_release = "2026-12",
+        gdc_release = GenomicDataCommons::status()$data_release,
+        gdc_workflow = "STAR - Counts",
+        pdc_study = "PDC000127",
+        pdc_data_type = "log2_ratio",
+        gene_ontology = go,
+        org.Hs.eg.db = as.character(utils::packageVersion("org.Hs.eg.db")),
+        excluded = "CPT0012090003: RNA and protein do not match (Clark 2019)"
     )
 )
 out <- file.path("inst", "extdata", "kidney.rds")

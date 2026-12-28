@@ -28,7 +28,8 @@ ONE_DRS = "^drs://dg\\.4dfc[:/]([0-9a-f-]{36,})$"
 # common lookups: by subject, by project, and files by commons and kind.
 TABLES = {
     "subject": (
-        "One row per subject (a patient, or a dog in ICDC), with the commons that hold data on it.",
+        "One row per subject, with the commons that hold data on it. Most subjects are patients; "
+        "some are animals, cell lines or laboratory controls.",
         """SELECT * EXCLUDE (observation_columns, treatment_columns, project_columns,
         upstream_identifiers_columns) FROM s ORDER BY subject_id_alias""",
     ),
