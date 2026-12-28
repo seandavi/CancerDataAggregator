@@ -1,0 +1,1039 @@
+---
+title: "RNA and protein in kidney cancer: a question that spans commons"
+vignette: >
+  %\VignetteIndexEntry{RNA and protein in kidney cancer: a question that spans commons}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+## The question
+
+Clear cell renal cell carcinoma (ccRCC) is the most common kidney cancer. Most
+of these tumors have lost the *VHL* (von Hippel-Lindau) gene. In the cohort used
+here, the gene was altered in 85% of tumors
+([Clark et al. 2019](https://doi.org/10.1016/j.cell.2019.10.007)).
+
+VHL normally marks hypoxia-inducible factors (HIFs) for destruction when oxygen
+is plentiful. Without VHL, HIFs stay on, and the cell behaves as if it were
+short of oxygen
+([Maxwell et al. 1999](https://doi.org/10.1038/20459)). One HIF target is
+*CA9* (carbonic anhydrase IX), which is switched on throughout VHL-defective
+kidney tumors ([Wykoff et al. 2000](https://pubmed.ncbi.nlm.nih.gov/11156414/)).
+
+HIF signaling also changes how the cell uses fuel. Cancer cells often break down
+glucose by *glycolysis* even when oxygen is available, instead of relying on
+*oxidative phosphorylation* (OXPHOS) in mitochondria. This is the Warburg effect
+([Vander Heiden et al. 2009](https://doi.org/10.1126/science.1160809)). HIF-1
+can block the entry of fuel into mitochondria
+([Papandreou et al. 2006](https://doi.org/10.1016/j.cmet.2006.01.012)) and, in
+VHL-deficient kidney cancer cells, reduce the making of new mitochondria
+([Zhang et al. 2007](https://doi.org/10.1016/j.ccr.2007.04.001)).
+
+Many studies of this shift measured RNA only. RNA is the message. Protein does
+the work. So we ask:
+
+> When RNA changes between normal kidney and tumor, does protein change the
+> same way? Does a tumor with more of a gene's RNA also have more of its protein?
+
+## Why this needs two commons
+
+NCI's Cancer Research Data Commons (CRDC) stores data by type. The RNA
+sequencing of these patients is in the Genomic Data Commons (GDC). Their protein
+measurements are in the Proteomic Data Commons (PDC). Their pathology slides and
+scans are in the Imaging Data Commons (IDC). No single commons can answer the
+question, and each has its own identifiers for a patient.
+
+The Cancer Data Aggregator (CDA) is NCI's index across the commons. It says
+which records are the same patient, and what else exists for that patient. In
+this study the commons happen to use the same readable patient names, so you
+could match them by hand. That is not true in general, and matching by hand does
+not tell you that scans exist.
+
+## Find the cohort
+
+The patients come from the Clinical Proteomic Tumor Analysis Consortium (CPTAC).
+Its ccRCC study is number `PDC000127` at PDC. This section uses the real CDA
+release. The first run downloads it (about 12 MB).
+
+```{r}
+#| label: open
+#| message: false
+library(CancerDataAggregator)
+library(ggplot2)
+con <- cda_con("2026-12")
+cda_release(con)
+```
+
+The table shows the version of each commons behind this release.
+
+### Join 1: from the study to its subjects
+
+CDA calls each study, program or collection a *project*. A linking table,
+`subject_project`, lists who belongs to each. We filter `project` to our study,
+keep the links to it, then keep those subjects. A `semi_join()` keeps the rows
+on the left that have a match on the right, and adds no columns.
+
+```{r}
+#| label: subjects
+study <- cda_tbl(con, "project") |>
+    dplyr::filter(project_short_name == "PDC000127")
+in_study <- cda_tbl(con, "subject_project") |>
+    dplyr::semi_join(study, by = "project_id")
+subjects <- cda_tbl(con, "subject") |>
+    dplyr::semi_join(in_study, by = "subject_id")
+subjects |>
+    dplyr::count(
+        species,
+        gdc = subject_data_at_gdc,
+        pdc = subject_data_at_pdc,
+        idc = subject_data_at_idc
+    ) |>
+    dplyr::collect()
+```
+
+Two groups appear. The larger one has data in all three commons. Who are the
+others, with protein data only?
+
+```{r}
+#| label: not-patients
+cda_tbl(con, "subject_upstream") |>
+    dplyr::semi_join(
+        dplyr::filter(subjects, !subject_data_at_gdc),
+        by = "subject_id"
+    ) |>
+    dplyr::filter(upstream_field == "Case.case_submitter_id") |>
+    dplyr::arrange(upstream_id) |>
+    dplyr::pull(upstream_id)
+```
+
+They are not patients. They are quality control (QC) runs, a cell line panel
+(NCI7) and a pooled sample, which CDA lists as human subjects. Counting rows in
+`subject` would overstate the cohort. We keep those with GDC data.
+
+```{r}
+#| label: patients
+patients <- dplyr::filter(subjects, subject_data_at_gdc)
+n_patients <- patients |>
+    dplyr::count() |>
+    dplyr::pull(n)
+n_patients
+```
+
+### Join 2: from a subject to its names at each commons
+
+`subject_upstream` has one row for each identifier that a commons uses for a
+subject. Here is one patient.
+
+```{r}
+#| label: one-patient
+cda_tbl(con, "subject_upstream") |>
+    dplyr::filter(subject_id == "CPTAC.C3L-00004") |>
+    dplyr::arrange(upstream_source, upstream_field) |>
+    dplyr::collect() |>
+    print(n = Inf)
+```
+
+To ask GDC or PDC for this patient's data, we use their own identifiers,
+`case.case_id` and `Case.case_id`. The figure shows the whole path. CDA knows
+patients but not samples, so the last steps happen at the commons.
+
+![How RNA and protein are matched. CDA links one patient to a GDC case and a PDC
+case. Each commons then lists the patient's tumor and normal samples, and the two
+data types are matched on sample ID.](figures/kidney-join.svg){fig-alt="Flow
+chart. The CDA patient record links to a GDC case and a PDC case by tables in
+CDA. Each commons has tumor or normal samples, looked up outside CDA. RNA and
+protein for the same sample ID are combined into kidney.rds."}
+
+### Join 3: from a subject to clinical facts
+
+`observation` holds clinical facts. A patient has several rows, one or more from
+each commons, and CDA does not merge them. So we collapse to one answer per
+patient before counting.
+
+```{r}
+#| label: observations
+obs <- cda_tbl(con, "observation") |>
+    dplyr::semi_join(patients, by = "subject_id") |>
+    dplyr::collect()
+nrow(obs)
+obs |>
+    dplyr::group_by(subject_id) |>
+    dplyr::summarise(dplyr::across(
+        c(diagnosis, stage, grade, sex, age_at_observation),
+        \(x) !all(is.na(x))
+    )) |>
+    dplyr::summarise(dplyr::across(-subject_id, sum))
+```
+
+Each number is the count of patients with at least one value. Stage and grade are
+on only some of a patient's rows, so a filter on a single row can miss them.
+
+```{r}
+#| label: stage-diagnosis
+obs |>
+    dplyr::filter(!is.na(stage)) |>
+    dplyr::distinct(subject_id, stage) |>
+    dplyr::count(stage)
+obs |>
+    dplyr::filter(!is.na(diagnosis)) |>
+    dplyr::distinct(subject_id, diagnosis) |>
+    dplyr::count(diagnosis)
+```
+
+Read the second table with care. Every patient carries the label "Clear cell
+adenocarcinoma". PDC's sample table, and the paper, say that 103 of the 110
+patients had ccRCC and 7 had another kind of kidney tumor. **A CDA diagnosis is
+not a substitute for the study's own sample annotation.** The data below use
+PDC's annotation.
+
+### Which data exist
+
+The `subject` table says which commons have *something*. The file tables say
+what. They are larger (248 MB), so this article does not run the next chunk. The
+table after it is the result we got with release 2026-12.
+
+```{r}
+#| label: file-counts
+#| eval: false
+con_files <- cda_con("2026-12", files = TRUE)
+cda_files(con_files, dplyr::pull(patients, subject_id)) |>
+    dplyr::group_by(
+        category,
+        file_data_at_gc,
+        file_data_at_gdc,
+        file_data_at_pdc,
+        file_data_at_idc
+    ) |>
+    dplyr::summarise(
+        patients = dplyr::n_distinct(subject_id),
+        files = dplyr::n_distinct(file_id),
+        .groups = "drop"
+    ) |>
+    dplyr::collect()
+DBI::dbDisconnect(con_files)
+```
+
+| Commons | File category | Patients (of 110) | Files |
+|:--|:--|--:|--:|
+| GDC | Transcriptome profiling (includes RNA) | 110 | 1,179 |
+| GDC | DNA methylation | 110 | 837 |
+| GDC | Simple nucleotide variation | 110 | 6,892 |
+| GDC | Copy number variation | 110 | 808 |
+| PDC | Processed mass spectra | 110 | 1,173 |
+| IDC | Slide microscopy | 110 | 390 |
+| IDC | Computed tomography (CT) | 29 | 255 |
+| IDC | Magnetic resonance (MR) | 4 | 69 |
+
+: Files for the 110 patients, for selected categories. {#tbl-files}
+
+Nearly everyone has genomic data, protein data and slides. Only some have scans.
+
+## Fetch the RNA and protein
+
+The package ships a small, ready-made extract, so you do not need to download
+anything from the commons. This section shows how it was made. It is not run
+here. The full script is
+`system.file("scripts", "make-kidney-data.R", package = "CancerDataAggregator")`.
+
+RNA comes from GDC. We send it the GDC identifiers from `subject_upstream` and
+ask for open gene count files made with the STAR aligner.
+
+```{r}
+#| label: fetch-rna
+#| eval: false
+gdc_cases <- cda_tbl(con, "subject_upstream") |>
+    dplyr::semi_join(patients, by = "subject_id") |>
+    dplyr::filter(upstream_field == "case.case_id") |>
+    dplyr::pull(upstream_id)
+rna_files <- GenomicDataCommons::files() |>
+    GenomicDataCommons::filter(
+        cases.case_id %in% gdc_cases &
+            data_type == "Gene Expression Quantification" &
+            analysis.workflow_type == "STAR - Counts" &
+            access == "open"
+    ) |>
+    GenomicDataCommons::select(c("file_id", "cases.samples.submitter_id")) |>
+    GenomicDataCommons::results_all()
+
+# Download and read one file; the script does this for every sample
+path <- tempfile()
+httr2::request("https://api.gdc.cancer.gov/data") |>
+    httr2::req_url_path_append(rna_files$file_id[1]) |>
+    httr2::req_perform(path = path)
+star <- utils::read.delim(path, comment.char = "#")
+```
+
+Protein comes from PDC, through its GraphQL interface. One query returns a
+matrix of proteins by aliquot (a portion of a sample). A second says which
+sample and patient each aliquot came from, and the tumor type.
+
+```{r}
+#| label: fetch-protein
+#| eval: false
+pdc <- function(query) {
+    httr2::request("https://pdc.cancer.gov/graphql") |>
+        httr2::req_body_json(list(query = query)) |>
+        httr2::req_perform() |>
+        httr2::resp_body_json(simplifyVector = TRUE)
+}
+quant <- pdc(
+    '{quantDataMatrix(pdc_study_id: "PDC000127" data_type: "log2_ratio"
+    acceptDUA: true)}'
+)$data$quantDataMatrix
+study_uuid <- sub("PDC.Study.", "", dplyr::pull(study, project_id))
+biospecimen <- pdc(sprintf(
+    '{biospecimenPerStudy(study_id: "%s" acceptDUA: true) {
+    aliquot_submitter_id sample_submitter_id case_id sample_type
+    disease_type}}',
+    study_uuid
+))$data$biospecimenPerStudy
+```
+
+`acceptDUA: true` means that you accept PDC's data use agreement. Read it first.
+
+## Load the data
+
+`kidney.rds` is a list. It has a table of samples, a table of genes, and three
+matrices with genes in rows and samples in columns. Matrices fit this job: the
+same row and column mean the same gene and sample in RNA and protein. For the
+Bioconductor classes that enforce this, see `vignette("bioconductor")`.
+
+```{r}
+#| label: load
+k <- readRDS(system.file(
+    "extdata",
+    "kidney.rds",
+    package = "CancerDataAggregator",
+    mustWork = TRUE
+))
+str(k, max.level = 1)
+stopifnot(
+    identical(colnames(k$rna_tpm), k$samples$sample_id),
+    identical(colnames(k$protein_log2_ratio), k$samples$sample_id),
+    identical(rownames(k$protein_log2_ratio), k$genes$symbol)
+)
+table(k$genes$pathway)
+```
+
+The genes are a **subset**. They are the genes of two Gene Ontology (GO)
+pathways, canonical glycolysis and oxidative phosphorylation, a few marker genes,
+and 1,000 other protein-coding genes drawn at random. The random genes, labeled
+"other", are our background for comparison. None of the genes in the subset is
+encoded by mitochondrial DNA.
+
+The study design is tumor tissue and *normal adjacent tissue*: kidney next to the
+tumor, removed in the same operation. It is not kidney from a healthy person.
+
+```{r}
+#| label: design
+design <- table(k$samples$subject_id, k$samples$tissue)
+table(tumor = design[, "tumor"], normal = design[, "normal"])
+paired <- rownames(design)[design[, "tumor"] == 1 & design[, "normal"] == 1]
+```
+
+`r length(unique(k$samples$subject_id))` patients have a tumor sample, a normal
+sample or both. `r length(paired)` have both, and we use those to compare tumor
+with normal. PDC lists more ccRCC samples than we have here: we kept a sample
+only if a GDC count file carried the same sample ID.
+
+The two measurements are on different scales:
+
+- **RNA** is in transcripts per million (TPM), a gene's share of all
+  transcripts. We use log2(TPM + 1).
+- **Protein** was measured by mass spectrometry with tandem mass tags (TMT),
+  labels that let several samples be measured in one run. Each value is a log2
+  ratio to a pool of the study's own samples. A difference between two samples
+  cancels the pool.
+
+So on both, a tumor minus normal difference of 1 means roughly a doubling. Some
+protein values are missing:
+`r sprintf("%.0f%%", 100 * mean(is.na(k$protein_log2_ratio)))` of all cells.
+
+## Tumor against normal: does protein follow RNA?
+
+For each patient we subtract normal from tumor. For each gene we then take the
+median over patients. We keep genes with protein values in at least half of the
+pairs.
+
+```{r}
+#| label: change
+sample_of <- function(tissue) {
+    rows <- k$samples[k$samples$tissue == tissue, ]
+    rows$sample_id[match(paired, rows$subject_id)]
+}
+tumor <- sample_of("tumor")
+normal <- sample_of("normal")
+rna <- log2(k$rna_tpm + 1)
+protein <- k$protein_log2_ratio
+rna_change <- rna[, tumor] - rna[, normal]
+protein_change <- protein[, tumor] - protein[, normal]
+
+genes <- k$genes
+genes$pairs <- rowSums(!is.na(protein_change))
+genes$rna <- apply(rna_change, 1, median)
+genes$protein <- apply(protein_change, 1, median, na.rm = TRUE)
+kept <- genes[genes$pairs >= length(paired) / 2, ]
+sets <- c("glycolysis", "oxidative phosphorylation", "other")
+kept$pathway <- factor(kept$pathway, levels = sets)
+medians <- kept |>
+    dplyr::group_by(pathway) |>
+    dplyr::summarise(
+        genes = dplyr::n(),
+        rna = median(rna),
+        protein = median(protein)
+    )
+medians
+```
+
+The table gives the typical gene in each group. Background genes barely move in
+either measurement. Glycolysis genes rise in both. OXPHOS genes fall much more
+in protein than in RNA.
+
+A plot shows every gene. A gene on the dashed line changed equally in RNA and
+protein.
+
+```{r}
+#| label: fig-change
+#| fig-cap: >
+#|   Median tumor minus normal change for each gene, RNA against protein, in
+#|   patients with both tissues. Dashed line: equal change.
+#| fig-alt: >
+#|   Scatter plot of protein change against RNA change. Background genes center
+#|   on zero. Glycolysis genes lie mostly up and to the right. Oxidative
+#|   phosphorylation genes form a cluster below the dashed line, with protein
+#|   lower than RNA. CA9, VEGFA and SLC2A1 rise strongly in both, but less in
+#|   protein.
+#| fig-width: 7
+#| fig-height: 6
+colors <- c(
+    "glycolysis" = "#D55E00",
+    "oxidative phosphorylation" = "#0072B2",
+    "other" = "gray70"
+)
+shapes <- c(
+    "glycolysis" = 17,
+    "oxidative phosphorylation" = 16,
+    "other" = 1
+)
+marked <- kept[kept$symbol %in% c("CA9", "VEGFA", "SLC2A1", "HK2"), ]
+ggplot(kept, aes(rna, protein, color = pathway, shape = pathway)) +
+    geom_hline(yintercept = 0, color = "gray50") +
+    geom_vline(xintercept = 0, color = "gray50") +
+    geom_abline(linetype = "dashed") +
+    geom_point(data = kept[kept$pathway == "other", ]) +
+    geom_point(data = kept[kept$pathway != "other", ], size = 2) +
+    geom_point(
+        data = marked,
+        shape = 21,
+        size = 3.5,
+        color = "black",
+        show.legend = FALSE
+    ) +
+    geom_text(
+        data = marked,
+        aes(label = symbol),
+        color = "black",
+        hjust = ifelse(marked$symbol %in% c("CA9", "VEGFA"), 1.2, -0.2),
+        show.legend = FALSE
+    ) +
+    scale_color_manual(values = colors) +
+    scale_shape_manual(values = shapes) +
+    labs(
+        x = "RNA change, tumor minus normal (log2 TPM + 1)",
+        y = "Protein change, tumor minus normal (log2 ratio)",
+        color = NULL,
+        shape = NULL
+    ) +
+    theme_minimal() +
+    theme(legend.position = "top")
+```
+
+*CA9*, *VEGFA* (which drives blood vessel growth) and *SLC2A1* (a glucose
+transporter) rise strongly, as one expects when HIF signaling is on. Most blue
+OXPHOS genes sit below the line.
+
+## A test that respects the pairs
+
+Each patient's tumor and normal tissue share an inherited genome, age and sex,
+so the
+patient is the unit of the test, not the sample and not the gene.
+
+For each patient and pathway we take the median tumor minus normal change over
+the pathway's genes. We subtract the same patient's median over the background
+genes, which removes shifts that affect a whole sample. That gives one RNA
+number and one protein number per patient. A Wilcoxon signed-rank test then asks
+whether protein minus RNA centers on zero. It assumes that patients are
+independent and that the differences are roughly symmetric. It does not assume a
+normal distribution.
+
+```{r}
+#| label: test
+score <- function(change, set) {
+    median_of <- function(set) {
+        apply(
+            change[kept$symbol[kept$pathway == set], ],
+            2,
+            median,
+            na.rm = TRUE
+        )
+    }
+    median_of(set) - median_of("other")
+}
+tests <- lapply(sets[1:2], function(set) {
+    r <- score(rna_change, set)
+    p <- score(protein_change, set)
+    w <- wilcox.test(p, r, paired = TRUE, conf.int = TRUE)
+    data.frame(
+        pathway = set,
+        rna = median(r),
+        protein = median(p),
+        difference = unname(w$estimate),
+        low = w$conf.int[1],
+        high = w$conf.int[2],
+        protein_lower = sum(p < r),
+        patients = length(p),
+        p_value = format(w$p.value, digits = 2)
+    )
+})
+tests <- do.call(rbind, tests)
+knitr::kable(
+    tests,
+    digits = 2,
+    caption = paste(
+        "Pathway change relative to background genes. difference: estimated",
+        "protein minus RNA, with its 95% confidence interval."
+    )
+)
+ox <- tests[tests$pathway == "oxidative phosphorylation", ]
+```
+
+For OXPHOS, `r ox$protein_lower` of `r ox$patients` patients have a larger drop
+in protein than in RNA. The estimated gap is `r round(ox$difference, 2)` log2
+units. Glycolysis shows a much smaller gap in the same direction: both rise, and
+protein rises a bit less.
+
+What this test cannot tell you:
+
+- **The two scales are not the same.** TPM and TMT ratios respond differently to
+  the same change in the cell. The test compares what was measured.
+- **It is not an independent discovery.** We chose these pathways after reading
+  the paper, and these are the paper's samples.
+- **A small p-value is not a large effect.** It says the direction is consistent
+  across patients. Read the size from the estimate and its interval.
+- **Genes in a pathway move together.** That is why each pathway is one number
+  per patient, and why we do not count genes as replicates.
+- **Missing proteins are ignored**, not imputed. If low proteins are missed more
+  often, the medians are biased.
+
+## Within tumors: does more RNA mean more protein?
+
+The question above was about average change. This one is about differences
+between patients. For each gene we compute the Spearman (rank) correlation of
+RNA and protein across the tumor samples.
+
+```{r}
+#| label: correlation
+all_tumors <- k$samples$sample_id[k$samples$tissue == "tumor"]
+genes$rho <- vapply(
+    seq_len(nrow(genes)),
+    function(i) {
+        x <- rna[i, all_tumors]
+        y <- protein[i, all_tumors]
+        ok <- !is.na(y)
+        # Too few values, or no variation, to correlate
+        if (sum(ok) < 20 || sd(x[ok]) == 0) {
+            return(NA_real_)
+        }
+        cor(x[ok], y[ok], method = "spearman")
+    },
+    numeric(1)
+)
+measured <- genes[!is.na(genes$rho), ]
+measured$pathway <- factor(measured$pathway, levels = sets)
+by_pathway <- measured |>
+    dplyr::group_by(pathway) |>
+    dplyr::summarise(
+        genes = dplyr::n(),
+        median_rho = median(rho),
+        negative = sum(rho < 0)
+    )
+by_pathway
+median(measured$rho)
+```
+
+The median over the `r nrow(measured)` genes here is
+`r round(median(measured$rho), 2)`. This is the subset, not all genes. We once
+ran the same calculation on the full matrices, which are too large to ship: over
+9,360 protein-coding genes with protein values in at least 20 tumors, the median
+was 0.33. The code,
+using the objects that the data script builds, was:
+
+```{r}
+#| label: correlation-all
+#| eval: false
+all_genes <- star[[1]][, c("gene_name", "gene_type")]
+i <- which(
+    all_genes$gene_type == "protein_coding" &
+        all_genes$gene_name %in% rownames(protein) &
+        !duplicated(all_genes$gene_name)
+)
+is_tumor <- samples$tissue == "tumor"
+x <- log2(tpm[i, is_tumor] + 1)
+y <- protein[all_genes$gene_name[i], samples$protein_aliquot_id[is_tumor]]
+rho <- vapply(seq_along(i), function(g) {
+    ok <- is.finite(y[g, ])
+    if (sum(ok) < 20) NA_real_ else cor(x[g, ok], y[g, ok], method = "spearman")
+}, numeric(1))
+median(rho, na.rm = TRUE)
+```
+
+```{r}
+#| label: fig-correlation
+#| fig-cap: >
+#|   Correlation between RNA and protein across tumor samples, one point per
+#|   gene. Boxes show the median and quartiles.
+#| fig-alt: >
+#|   Box plots of per-gene correlation by pathway. Glycolysis genes are highest,
+#|   background genes are in the middle, and oxidative phosphorylation genes
+#|   center close to zero.
+#| fig-width: 7
+#| fig-height: 3.5
+ggplot(measured, aes(rho, pathway, color = pathway)) +
+    geom_vline(xintercept = 0, color = "gray50") +
+    geom_jitter(height = 0.2, width = 0, alpha = 0.4) +
+    geom_boxplot(fill = NA, color = "black", outliers = FALSE) +
+    scale_color_manual(values = colors, guide = "none") +
+    labs(x = "Spearman correlation across tumors", y = NULL) +
+    theme_minimal()
+```
+
+Glycolysis genes agree better than background genes. Many OXPHOS genes show
+almost no relation, or a slightly negative one.
+
+Two genes show what this looks like. *CA9* is the familiar HIF target. For
+contrast we take a subunit of complex I, the first enzyme of the OXPHOS chain.
+To avoid picking an extreme one, we take the subunit whose correlation is the
+median for complex I.
+
+```{r}
+#| label: fig-two-genes
+#| fig-cap: >
+#|   RNA against protein in tumor samples for CA9 and for the complex I subunit
+#|   with the median correlation. Each point is one tumor.
+#| fig-alt: >
+#|   Two scatter plots. For CA9, protein rises steadily with RNA. For the
+#|   complex I subunit, the points form a shapeless cloud.
+#| fig-width: 7
+#| fig-height: 3.5
+complex1 <- measured[grepl("^NDUF[ABCSV][0-9]", measured$symbol), ]
+middle <- order(complex1$rho)[ceiling(nrow(complex1) / 2)]
+two <- c("CA9", complex1$symbol[middle])
+points <- do.call(rbind, lapply(two, function(gene) {
+    data.frame(
+        gene = paste0(
+            gene,
+            " (rho = ",
+            sprintf("%.2f", genes$rho[genes$symbol == gene]),
+            ")"
+        ),
+        rna = rna[gene, all_tumors],
+        protein = protein[gene, all_tumors]
+    )
+}))
+ggplot(dplyr::filter(points, !is.na(protein)), aes(rna, protein)) +
+    geom_point(color = "#0072B2", alpha = 0.7) +
+    facet_wrap(vars(gene), scales = "free") +
+    labs(x = "RNA (log2 TPM + 1)", y = "Protein (log2 ratio)") +
+    theme_minimal()
+```
+
+A low correlation does not mean that RNA is irrelevant. It can also arise when a
+gene varies little between tumors, so that measurement noise dominates. Compare
+the two RNA axes: the complex I gene varies over a much narrower range than
+*CA9*.
+
+## What could explain the gap?
+
+Several things could, and more than one is probably at work.
+
+- **Translation.** Cells control how often each message is made into protein.
+  RNA levels alone often do not predict protein levels
+  ([Liu et al. 2016](https://doi.org/10.1016/j.cell.2016.03.014)). Clark et al.
+  suggest translational control for OXPHOS, citing a mouse study of a factor
+  needed to translate one mitochondrially encoded subunit
+  ([Richman et al. 2016](https://doi.org/10.1038/ncomms11884)). Neither study
+  measured translation in these tumors.
+- **Protein turnover and complex assembly.** Protein levels also depend on how
+  fast protein is destroyed. OXPHOS proteins work in large complexes, and
+  subunits made in excess of their partners tend to be destroyed quickly
+  ([McShane et al. 2016](https://doi.org/10.1016/j.cell.2016.09.015)). In
+  breast, ovarian and colorectal tumors, complex members are often buffered
+  against changes in their gene's copy number
+  ([Gonçalves et al. 2017](https://doi.org/10.1016/j.cels.2017.08.013)).
+- **Fewer mitochondria.** Kidney tumors tend to have less mitochondrial DNA than
+  normal tissue ([Reznik et al. 2016](https://doi.org/10.7554/eLife.10769)). In
+  kidney tumor types, the loss of OXPHOS complexes has tracked aggressiveness
+  more closely than the loss of mitochondria
+  ([Simonnet et al. 2002](https://doi.org/10.1093/carcin/23.5.759)).
+- **Sample purity.** A tissue sample mixes tumor, immune, blood vessel and other
+  cells, and this affects comparisons between tumors
+  ([Aran et al. 2015](https://doi.org/10.1038/ncomms9971)).
+- **TMT ratio compression.** Peptides measured together interfere, which pulls
+  ratios toward no change
+  ([Ting et al. 2011](https://doi.org/10.1038/nmeth.1714),
+  [Savitski et al. 2013](https://doi.org/10.1021/pr400098r)). This tends to
+  shrink protein changes, so it is unlikely to create the large OXPHOS drop. It
+  could contribute to protein rising less than RNA in glycolysis.
+
+We can look at one of these a little. If tumors simply had fewer mitochondria,
+*all* mitochondrial proteins should fall together. GO lists which genes act in
+the mitochondrion.
+
+```{r}
+#| label: mitochondria
+#| message: false
+mitochondrial <- AnnotationDbi::select(
+    org.Hs.eg.db::org.Hs.eg.db,
+    "GO:0005739",
+    "SYMBOL",
+    "GOALL"
+)$SYMBOL
+group <- dplyr::case_when(
+    kept$pathway == "oxidative phosphorylation" ~ "OXPHOS",
+    kept$pathway == "other" & kept$symbol %in% mitochondrial ~
+        "other mitochondrial",
+    kept$pathway == "other" ~ "not mitochondrial"
+)
+kept |>
+    dplyr::mutate(group = group) |>
+    dplyr::filter(!is.na(group)) |>
+    dplyr::group_by(group) |>
+    dplyr::summarise(
+        genes = dplyr::n(),
+        rna = median(rna),
+        protein = median(protein)
+    )
+```
+
+Other mitochondrial proteins do fall, so a loss of mitochondrial material may be
+part of the story. They fall much less than OXPHOS proteins, so it is not the
+whole story.
+
+**This analysis cannot separate these explanations.** It has no measure of
+translation or degradation, no purity estimate, no mitochondrial DNA count, and
+no second protein method to check compression. Bulk tissue also cannot say which
+cells changed. Normal kidney is a mixture that differs from the tumor's mixture.
+
+## How this compares with the paper
+
+[Clark et al. (2019)](https://doi.org/10.1016/j.cell.2019.10.007) analyzed the
+same cohort with their own processing and their own purity adjustments.
+
+| Finding | Clark et al. | Here |
+|:--|:--|:--|
+| Glycolysis, tumor against normal | Up in RNA and protein | Up in both |
+| OXPHOS, tumor against normal | Down in protein, mostly not in RNA | Down far more in protein than RNA |
+| Median gene correlation, tumors | 0.43, over 7,027 genes | 0.33, over 9,360 genes |
+| OXPHOS correlation in tumors | Poor | Poor |
+
+: Our results beside the published ones. {#tbl-paper}
+
+The conclusions agree. The numbers do not match exactly. The paper used RNA in
+different units, its own protein quantification, a different gene list and more
+samples. We cannot say how much each contributes. The paper also reports a median
+of 0.34 in *normal* tissue, which is easy to confuse with the tumor value.
+
+The lesson is practical. A study of tumor metabolism from RNA alone would have
+seen the rise in glycolysis and largely missed the loss of OXPHOS protein.
+
+## Other questions the same tables can start
+
+The same few tables can begin quite different studies. Here is one worked
+example, then three ideas. Each uses only metadata.
+
+### Osteosarcoma in dogs and in people
+
+Osteosarcoma is a bone cancer. It is the most common malignant bone tumor in both
+children and dogs, and dogs get it about 10 times more often
+([Fenger et al. 2014](https://doi.org/10.1093/ilar/ilu009)). Pet dogs develop
+cancers naturally, and these resemble human cancers in histology, genetics and
+response to therapy, which makes them useful for testing new treatments
+([Paoloni and Khanna 2008](https://doi.org/10.1038/nrc2273)). This is called
+*comparative oncology*. For osteosarcoma, gene expression in dog and child tumors
+is strikingly similar
+([Paoloni et al. 2009](https://doi.org/10.1186/1471-2164-10-625)), and dog tumor
+genomes share key features with human ones
+([Gardner et al. 2019](https://doi.org/10.1038/s42003-019-0487-2)).
+
+CDA holds both species in one `subject` table. Dog data are in the Integrated
+Canine Data Commons (ICDC).
+
+```{r}
+#| label: osteosarcoma
+osteo <- cda_tbl(con, "observation") |>
+    dplyr::filter(diagnosis == "Osteosarcoma")
+who <- cda_tbl(con, "subject") |>
+    dplyr::semi_join(osteo, by = "subject_id")
+who |>
+    dplyr::count(
+        species,
+        gdc = subject_data_at_gdc,
+        idc = subject_data_at_idc,
+        icdc = subject_data_at_icdc
+    ) |>
+    dplyr::collect()
+```
+
+Dogs are in ICDC and people are in GDC. One person also has images in IDC.
+
+What is known about each individual? We collapse the observation rows to one
+line per subject, then count how many have each fact.
+
+```{r}
+#| label: osteosarcoma-facts
+facts <- cda_tbl(con, "observation") |>
+    dplyr::semi_join(who, by = "subject_id") |>
+    dplyr::inner_join(
+        dplyr::select(who, subject_id, species),
+        by = "subject_id"
+    ) |>
+    dplyr::collect()
+per_subject <- facts |>
+    dplyr::group_by(species, subject_id) |>
+    dplyr::summarise(
+        age = !all(is.na(age_at_observation)),
+        sex = !all(is.na(sex)),
+        stage = !all(is.na(stage)),
+        grade = !all(is.na(grade)),
+        site = !all(is.na(observed_anatomic_site)),
+        .groups = "drop"
+    )
+per_subject |>
+    dplyr::group_by(species) |>
+    dplyr::summarise(
+        subjects = dplyr::n(),
+        dplyr::across(c(age, sex, stage, grade, site), sum)
+    )
+facts |>
+    dplyr::filter(species == "dog", !is.na(age_at_observation)) |>
+    dplyr::distinct(subject_id, age_at_observation) |>
+    dplyr::summarise(median_dog_age = median(age_at_observation))
+```
+
+The gaps are large and uneven. Only some dogs have an age, and fewer have a
+stage. Almost no person has an age. A comparison of age at diagnosis between
+species is not possible from these tables.
+
+Why are human ages missing? CDA computes age as the year of observation minus the
+year of birth. Most of these patients belong to TARGET-OS, a GDC project on
+osteosarcoma.
+
+```{r}
+#| label: target
+target <- cda_tbl(con, "project") |>
+    dplyr::filter(project_short_name == "TARGET-OS")
+cda_tbl(con, "subject") |>
+    dplyr::semi_join(
+        dplyr::semi_join(
+            cda_tbl(con, "subject_project"),
+            target,
+            by = "project_id"
+        ),
+        by = "subject_id"
+    ) |>
+    dplyr::summarise(
+        patients = dplyr::n(),
+        with_birth_year = sum(as.integer(!is.na(year_of_birth)), na.rm = TRUE)
+    ) |>
+    dplyr::collect()
+```
+
+None has a birth year. GDC itself does record an age at diagnosis. When we asked
+it in December 2026, 305 of its 383 TARGET-OS cases had one, with a median of 15
+years. The next chunk, not run here, is the query.
+
+```{r}
+#| label: target-ages
+#| eval: false
+os <- GenomicDataCommons::cases() |>
+    GenomicDataCommons::filter(project.project_id == "TARGET-OS") |>
+    GenomicDataCommons::expand("diagnoses") |>
+    GenomicDataCommons::results_all()
+days <- vapply(os$diagnoses, function(d) {
+    if (is.null(d$age_at_diagnosis)) NA_real_ else d$age_at_diagnosis[1]
+}, numeric(1))
+sum(!is.na(days))
+median(days, na.rm = TRUE) / 365.25
+```
+
+So **a value that is missing in CDA may exist at the source**. Check there before
+you give up on a variable.
+
+Files differ too. The next chunk, not run here, counts subjects with each
+category of file. The table gives selected rows of its result.
+
+```{r}
+#| label: osteosarcoma-files
+#| eval: false
+con_files <- cda_con("2026-12", files = TRUE)
+ids <- dplyr::distinct(facts, subject_id, species)
+cda_files(con_files, ids$subject_id) |>
+    dplyr::distinct(subject_id, category) |>
+    dplyr::collect() |>
+    dplyr::left_join(ids, by = "subject_id") |>
+    dplyr::count(species, category)
+DBI::dbDisconnect(con_files)
+```
+
+| Data | Dogs (ICDC) | People (GDC) |
+|:--|--:|--:|
+| RNA sequencing or transcriptome profiling | 353 | 92 |
+| Whole genome sequencing files | 249 | (not listed separately) |
+| Sequencing reads | (not listed separately) | 270 |
+| DNA methylation | 100 | 88 |
+
+: Subjects with files, release 2026-12. The commons name their categories
+differently. {#tbl-osteo}
+
+Before comparing the species you would still need to map dog genes to human
+genes, and to check how each study chose its cases.
+
+### Three more starting points
+
+**Radiogenomics** (can features of a scan predict a tumor's molecular state?).
+Start with kidney patients who have genomic and imaging data:
+
+```{r}
+#| label: idea-radiogenomics
+kidney <- cda_tbl(con, "observation") |>
+    dplyr::filter(observed_anatomic_site == "kidney")
+cda_tbl(con, "subject") |>
+    dplyr::semi_join(kidney, by = "subject_id") |>
+    dplyr::filter(subject_data_at_gdc, subject_data_at_idc) |>
+    dplyr::count()
+```
+
+That counts any GDC and IDC data. The next chunk, not run here, requires a CT
+file and a transcriptome profiling file. It gave 335 subjects.
+
+```{r}
+#| label: idea-radiogenomics-files
+#| eval: false
+con_files <- cda_con("2026-12", files = TRUE)
+ids <- cda_tbl(con_files, "observation") |>
+    dplyr::filter(observed_anatomic_site == "kidney") |>
+    dplyr::distinct(subject_id)
+with_file <- function(wanted) {
+    cda_files(con_files, ids) |>
+        dplyr::filter(category == wanted) |>
+        dplyr::distinct(subject_id)
+}
+with_file("Computed Tomography") |>
+    dplyr::semi_join(
+        with_file("Transcriptome Profiling"),
+        by = "subject_id"
+    ) |>
+    dplyr::count()
+DBI::dbDisconnect(con_files)
+```
+
+**RNA against protein in other organs.** Does the OXPHOS gap appear elsewhere?
+These are the organs with the most patients in both GDC and PDC:
+
+```{r}
+#| label: idea-organs
+both <- cda_tbl(con, "subject") |>
+    dplyr::filter(subject_data_at_gdc, subject_data_at_pdc, species == "human")
+cda_tbl(con, "observation") |>
+    dplyr::semi_join(both, by = "subject_id") |>
+    dplyr::filter(!is.na(observed_anatomic_site)) |>
+    dplyr::distinct(subject_id, observed_anatomic_site) |>
+    dplyr::count(observed_anatomic_site, sort = TRUE) |>
+    head(6) |>
+    dplyr::collect()
+```
+
+**Imaging and treatment.** Patients recorded as having received temozolomide, a
+drug used for brain tumors, who also have images:
+
+```{r}
+#| label: idea-treatment
+temozolomide <- cda_tbl(con, "treatment") |>
+    dplyr::filter(therapeutic_agent == "Temozolomide")
+cda_tbl(con, "subject") |>
+    dplyr::semi_join(temozolomide, by = "subject_id") |>
+    dplyr::filter(subject_data_at_idc) |>
+    dplyr::count()
+DBI::dbDisconnect(con)
+```
+
+A count is only the start. Check when the images were taken relative to the
+treatment, which CDA's tables may not tell you.
+
+## References
+
+- Aran D, Sirota M, Butte AJ (2015). Systematic pan-cancer analysis of tumour
+  purity. *Nat Commun* 6:8971. <https://doi.org/10.1038/ncomms9971>
+- Clark DJ, Dhanasekaran SM, Petralia F, et al. (2019). Integrated
+  proteogenomic characterization of clear cell renal cell carcinoma. *Cell*
+  179:964-983. <https://doi.org/10.1016/j.cell.2019.10.007>
+- Fenger JM, London CA, Kisseberth WC (2014). Canine osteosarcoma: a naturally
+  occurring disease to inform pediatric oncology. *ILAR J* 55:69-85.
+  <https://doi.org/10.1093/ilar/ilu009>
+- Gardner HL, Sivaprakasam K, Briones N, et al. (2019). Canine osteosarcoma
+  genome sequencing identifies recurrent mutations in DMD and the histone
+  methyltransferase gene SETD2. *Commun Biol* 2:266.
+  <https://doi.org/10.1038/s42003-019-0487-2>
+- Gonçalves E, Fragoulis A, Garcia-Alonso L, et al. (2017). Widespread
+  post-transcriptional attenuation of genomic copy-number variation in cancer.
+  *Cell Syst* 5:386-398. <https://doi.org/10.1016/j.cels.2017.08.013>
+- Liu Y, Beyer A, Aebersold R (2016). On the dependency of cellular protein
+  levels on mRNA abundance. *Cell* 165:535-550.
+  <https://doi.org/10.1016/j.cell.2016.03.014>
+- Maxwell PH, Wiesener MS, Chang GW, et al. (1999). The tumour suppressor
+  protein VHL targets hypoxia-inducible factors for oxygen-dependent
+  proteolysis. *Nature* 399:271-275. <https://doi.org/10.1038/20459>
+- McShane E, Sin C, Zauber H, et al. (2016). Kinetic analysis of protein
+  stability reveals age-dependent degradation. *Cell* 167:803-815.
+  <https://doi.org/10.1016/j.cell.2016.09.015>
+- Paoloni M, Davis S, Lana S, et al. (2009). Canine tumor cross-species
+  genomics uncovers targets linked to osteosarcoma progression. *BMC Genomics*
+  10:625. <https://doi.org/10.1186/1471-2164-10-625>
+- Paoloni M, Khanna C (2008). Translation of new cancer treatments from pet dogs
+  to humans. *Nat Rev Cancer* 8:147-156. <https://doi.org/10.1038/nrc2273>
+- Papandreou I, Cairns RA, Fontana L, et al. (2006). HIF-1 mediates adaptation
+  to hypoxia by actively downregulating mitochondrial oxygen consumption. *Cell
+  Metab* 3:187-197. <https://doi.org/10.1016/j.cmet.2006.01.012>
+- Reznik E, Miller ML, Şenbabaoğlu Y, et al. (2016). Mitochondrial DNA copy
+  number variation across human cancers. *eLife* 5:e10769.
+  <https://doi.org/10.7554/eLife.10769>
+- Richman TR, Spåhr H, Ermer JA, et al. (2016). Loss of the RNA-binding protein
+  TACO1 causes late-onset mitochondrial dysfunction in mice. *Nat Commun*
+  7:11884. <https://doi.org/10.1038/ncomms11884>
+- Savitski MM, Mathieson T, Zinn N, et al. (2013). Measuring and managing ratio
+  compression for accurate iTRAQ/TMT quantification. *J Proteome Res*
+  12:3586-3598. <https://doi.org/10.1021/pr400098r>
+- Simonnet H, Alazard N, Pfeiffer K, et al. (2002). Low mitochondrial
+  respiratory chain content correlates with tumor aggressiveness in renal cell
+  carcinoma. *Carcinogenesis* 23:759-768.
+  <https://doi.org/10.1093/carcin/23.5.759>
+- Ting L, Rad R, Gygi SP, Haas W (2011). MS3 eliminates ratio distortion in
+  isobaric multiplexed quantitative proteomics. *Nat Methods* 8:937-940.
+  <https://doi.org/10.1038/nmeth.1714>
+- Vander Heiden MG, Cantley LC, Thompson CB (2009). Understanding the Warburg
+  effect: the metabolic requirements of cell proliferation. *Science*
+  324:1029-1033. <https://doi.org/10.1126/science.1160809>
+- Wykoff CC, Beasley NJ, Watson PH, et al. (2000). Hypoxia-inducible expression
+  of tumor-associated carbonic anhydrases. *Cancer Res* 60:7075-7083.
+  <https://pubmed.ncbi.nlm.nih.gov/11156414/>
+- Zhang H, Gao P, Fukuda R, et al. (2007). HIF-1 inhibits mitochondrial
+  biogenesis and cellular respiration in VHL-deficient renal cell carcinoma by
+  repression of C-MYC activity. *Cancer Cell* 11:407-420.
+  <https://doi.org/10.1016/j.ccr.2007.04.001>
+
+## Session information
+
+```{r}
+#| label: session
+sessionInfo()
+```
