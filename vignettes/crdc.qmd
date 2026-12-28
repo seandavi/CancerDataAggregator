@@ -223,9 +223,9 @@ cda_tbl(con, "subject_project") |>
     knitr::kable()
 ```
 
-So PDC does have TCGA patients. It files their proteomics under CPTAC, which
-did that work. A program label tells you how a commons filed the data, not
-where the patient was first enrolled.
+So PDC does have TCGA patients. It files them under CPTAC. A program label
+tells you how one commons filed the data, not every program that the patient
+belongs to.
 
 Other names you will meet are not commons:
 
@@ -303,9 +303,8 @@ cda_tbl(con, "subject_upstream") |>
 
 All four commons know the CPTAC identifier `C3N-00310`. Each also has its own
 internal identifier, and these differ. Their APIs often want the internal one,
-such as GDC's `case.case_id`. GC also records a dbGaP subject number. The
-matching by name works here because CPTAC used one identifier everywhere. Do
-not assume that for other programs.
+such as GDC's `case.case_id`. GC also records a dbGaP subject number. Here the
+four commons use the same CPTAC name. Do not assume that for other programs.
 
 Now the projects. The figure has one column per source and one box per project
 that CDA links to the patient.
