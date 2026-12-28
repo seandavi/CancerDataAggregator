@@ -4,6 +4,7 @@
 \alias{cda_tables}
 \alias{cda_columns}
 \alias{cda_tbl}
+\alias{cda_release}
 \title{List, describe and open CDA tables}
 \usage{
 cda_tables(con)
@@ -11,6 +12,8 @@ cda_tables(con)
 cda_columns(con, table = NULL)
 
 cda_tbl(con, table)
+
+cda_release(con)
 }
 \arguments{
 \item{con}{A connection from \code{\link[=cda_con]{cda_con()}}.}
@@ -19,25 +22,28 @@ cda_tbl(con, table)
 \code{cda_columns()}, \code{NULL} means every table.}
 }
 \value{
-\code{cda_tables()}: a tibble with columns \code{table} and \code{rows}.
-\code{cda_columns()}: a tibble with columns \code{table}, \code{column} and \code{type}.
-\code{cda_tbl()}: a lazy table.
+\code{cda_tables()}: a tibble with columns \code{table}, \code{rows} and
+\code{description}. \code{cda_columns()}: a tibble with columns \code{table}, \code{column},
+\code{type} and \code{description}. \code{cda_tbl()}: a lazy table. \code{cda_release()}: a
+tibble with columns \code{source}, \code{version} and \code{extraction_date}.
 }
 \description{
-\code{cda_tables()} lists the tables in a snapshot and \code{cda_columns()} their
-columns. \code{cda_tbl()} opens a table for dplyr: filters and joins run in
-DuckDB, and \code{\link[dplyr:collect]{dplyr::collect()}} brings the result into R.
+\code{cda_tables()} lists the tables of an open release and \code{cda_columns()} their
+columns, with CDA's descriptions. \code{cda_tbl()} opens a table for dplyr:
+filters and joins run in DuckDB, and \code{\link[dplyr:collect]{dplyr::collect()}} brings the result
+into R. \code{cda_release()} gives the version of each source commons that the
+release was built from.
 }
 \details{
-A subject can have many rows in \code{observation} and \code{treatment}. Values that
-describe the same observation, such as a diagnosis and its stage, are on the
-same row when CDA recorded them together, but CDA sometimes spreads them
-over several rows.
+A subject can have many rows in \code{observation}. Each row comes from one
+commons, and a diagnosis and a stage on different rows may not describe the
+same tumor.
 }
 \examples{
-con <- cda_con(cda_example())
+con <- cda_con(path = cda_example())
 cda_tables(con)
 cda_columns(con, "subject")
+cda_release(con)
 
 # Subjects with both genomic and imaging data
 cda_tbl(con, "subject") |>

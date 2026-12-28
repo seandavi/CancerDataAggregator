@@ -3,32 +3,48 @@
 \name{cda_con}
 \alias{cda_con}
 \alias{cda_example}
-\title{Open a snapshot of the CDA tables}
+\title{Open a CDA release}
 \usage{
-cda_con(snapshot)
+cda_con(
+  release = "2026-12",
+  files = FALSE,
+  path = NULL,
+  cache = tools::R_user_dir("CancerDataAggregator", "cache")
+)
 
 cda_example()
 }
 \arguments{
-\item{snapshot}{\code{character(1)}. Path to a snapshot directory.}
+\item{release}{\code{character(1)}. The CDA release, as year and month. The
+default changes with the package version, so name the release in code
+that must be reproducible.}
+
+\item{files}{\code{logical(1)}. Also open the tables \code{file}, \code{file_subject} and
+\code{file_project}? They are much larger than the rest.}
+
+\item{path}{\code{character(1)} or \code{NULL}. A local snapshot directory to open
+instead of downloading \code{release}.}
+
+\item{cache}{\code{character(1)}. Directory of the download cache.}
 }
 \value{
 \code{cda_con()}: a DuckDB connection. Close it with
 \code{\link[DBI:dbDisconnect]{DBI::dbDisconnect()}}. \code{cda_example()}: a path.
 }
 \description{
-A snapshot is a directory with one Parquet file per table, such as
-\code{subject.parquet} and \code{observation.parquet}. \code{cda_con()} opens it as an
-in-memory DuckDB database with one view per file. Rows are read from the
-files when a query needs them.
+\code{cda_con()} opens a snapshot of the CDA tables as an in-memory DuckDB
+database with one view per table. The first use of a release downloads its
+Parquet files from \url{https://huggingface.co/datasets/seandavis/cda}; later
+uses read them from a cache and work offline. Every file is checked against
+the snapshot's checksums.
 }
 \details{
-No CDA snapshot is available for download yet. \code{cda_example()} gives the
-path to a small snapshot that comes with the package. It has the layout of
-the real tables, but its subjects are invented.
+The snapshots are unofficial copies, made from CDA's public API.
+\code{cda_example()} gives the path to a small snapshot that comes with the
+package. It has the layout of a real one, but its subjects are invented.
 }
 \examples{
-con <- cda_con(cda_example())
+con <- cda_con(path = cda_example())
 cda_tables(con)
 DBI::dbDisconnect(con)
 

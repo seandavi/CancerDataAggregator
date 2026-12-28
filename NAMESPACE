@@ -3,5 +3,8 @@
 export(cda_columns)
 export(cda_con)
 export(cda_example)
+export(cda_files)
+export(cda_release)
 export(cda_tables)
 export(cda_tbl)
+importFrom(dplyr,.data)

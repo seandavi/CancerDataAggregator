@@ -1,0 +1,1546 @@
+{
+ "@context": {
+  "@language": "en",
+  "@vocab": "https://schema.org/",
+  "sc": "https://schema.org/",
+  "cr": "http://mlcommons.org/croissant/",
+  "dct": "http://purl.org/dc/terms/",
+  "citeAs": "cr:citeAs",
+  "column": "cr:column",
+  "conformsTo": "dct:conformsTo",
+  "dataType": {
+   "@id": "cr:dataType",
+   "@type": "@vocab"
+  },
+  "extract": "cr:extract",
+  "field": "cr:field",
+  "fileObject": "cr:fileObject",
+  "recordSet": "cr:recordSet",
+  "source": "cr:source"
+ },
+ "@type": "sc:Dataset",
+ "conformsTo": "http://mlcommons.org/croissant/1.0",
+ "name": "cda",
+ "description": "Unofficial snapshot of the metadata in NCI's Cancer Data Aggregator, release Example.",
+ "version": "example",
+ "datePublished": "2026-12-28",
+ "url": "https://huggingface.co/datasets/seandavis/cda",
+ "license": "https://cda.readthedocs.io/en/latest/",
+ "creator": {
+  "@type": "sc:Person",
+  "name": "Sean Davis",
+  "url": "https://github.com/seandavi/CancerDataAggregator"
+ },
+ "citeAs": "Cancer Data Aggregator, National Cancer Institute, release Example. Snapshot by the CancerDataAggregator R package, https://github.com/seandavi/CancerDataAggregator.",
+ "distribution": [
+  {
+   "@type": "cr:FileObject",
+   "@id": "subject.parquet",
+   "name": "subject.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/subject.parquet",
+   "contentSize": "2447 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "14929c6457f2dcabf49ab7edcf07583ca0e5481fd7f49ae1e7c4ea04a4ed7052"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "observation.parquet",
+   "name": "observation.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/observation.parquet",
+   "contentSize": "2995 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "67717b731ed901657f57694e4b95b74526c0ba79edfc46bfa03f80b84e469320"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "treatment.parquet",
+   "name": "treatment.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/treatment.parquet",
+   "contentSize": "1849 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "1597b9d81593ac03fabde2ca83d58a4634c18cca35901655aa90c419f734b456"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "project.parquet",
+   "name": "project.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/project.parquet",
+   "contentSize": "1780 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "5d51ea1665a4e032f41bca1018e42ccd7e4018a4d302711d01298e21b385f782"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "subject_project.parquet",
+   "name": "subject_project.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/subject_project.parquet",
+   "contentSize": "544 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "dd8ef2e9e916a6b4a3780207bb25792c0005a194f375a0485e6dd4bb1b0fb8f0"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "subject_upstream.parquet",
+   "name": "subject_upstream.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/subject_upstream.parquet",
+   "contentSize": "932 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "c3250c82698b9fa730e38e7677e62cd03d11e82cd20fdb29f3e00cd640827acd"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "file.parquet",
+   "name": "file.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/file.parquet",
+   "contentSize": "3871 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "89a711ae10f56a344cae4d2fa3f1148c3eedca18c4b1a56135dbb8ffdecdc98d"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "file_subject.parquet",
+   "name": "file_subject.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/file_subject.parquet",
+   "contentSize": "467 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "bb6cef7d065f63495c2401c889d9b624f0f2cb07990e07832749b238442e994c"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "file_project.parquet",
+   "name": "file_project.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/file_project.parquet",
+   "contentSize": "510 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "d0600686a807a590617502be3845c1ae4cf7b6adbcac0aac7b5f48af663cc873"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "source.parquet",
+   "name": "source.parquet",
+   "contentUrl": "https://huggingface.co/datasets/seandavis/cda/resolve/example/source.parquet",
+   "contentSize": "485 B",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "sha256": "9acd69589898f038742bdc728bb6d3188ab9f1a7898f343f11b40dfed1d60d4e"
+  }
+ ],
+ "recordSet": [
+  {
+   "@type": "cr:RecordSet",
+   "@id": "subject",
+   "name": "subject",
+   "description": "One row per subject (a patient, or a dog in ICDC), with the commons that hold data on it.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_id",
+     "name": "subject_id",
+     "description": "A unique identifier for this subject minted by CDA. May change release-to-release. Contains no semantically reliable content. (Project codes and acronyms appearing as substrings in subject IDs will, when present, accurately indicate a project that the subject participates in, but coverage isn't complete, level of project varies arbitrarily, and subject-in-project characterization is generally neither complete nor representative.)",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_crdc_id",
+     "name": "subject_crdc_id",
+     "description": "A planned identifier issued and managed by CRDC.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_crdc_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/species",
+     "name": "species",
+     "description": "Binomial (genus-species) or trinomial (genus-species-strain) scientific name of this subject's species.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "species"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/year_of_birth",
+     "name": "year_of_birth",
+     "description": "The year this subject was born. Values may be masked or transformed by upstream data managers to protect personally identifiable information.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "year_of_birth"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/year_of_death",
+     "name": "year_of_death",
+     "description": "The year this subject died. Values may be masked or transformed by upstream data managers to protect personally identifiable information.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "year_of_death"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/cause_of_death",
+     "name": "cause_of_death",
+     "description": "The clinical cause of this subject's death.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "cause_of_death"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/race",
+     "name": "race",
+     "description": "This subject's self-identified race.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "race"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/ethnicity",
+     "name": "ethnicity",
+     "description": "This subject's self-identified ethnicity.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "ethnicity"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_data_at_ctdc",
+     "name": "subject_data_at_ctdc",
+     "description": "Is there data on this subject at CTDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_data_at_ctdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_data_at_gc",
+     "name": "subject_data_at_gc",
+     "description": "Is there data on this subject at GC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_data_at_gc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_data_at_gdc",
+     "name": "subject_data_at_gdc",
+     "description": "Is there data on this subject at GDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_data_at_gdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_data_at_icdc",
+     "name": "subject_data_at_icdc",
+     "description": "Is there data on this subject at ICDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_data_at_icdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_data_at_idc",
+     "name": "subject_data_at_idc",
+     "description": "Is there data on this subject at IDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_data_at_idc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_data_at_pdc",
+     "name": "subject_data_at_pdc",
+     "description": "Is there data on this subject at PDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_data_at_pdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_data_source_count",
+     "name": "subject_data_source_count",
+     "description": "Number of commons with data on this subject.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_data_source_count"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject/subject_id_alias",
+     "name": "subject_id_alias",
+     "description": "CDA's internal integer key for this subject. Changes between releases.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "subject.parquet"
+      },
+      "extract": {
+       "column": "subject_id_alias"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "observation",
+   "name": "observation",
+   "description": "One row per clinical observation of a subject. Each row comes from one commons, and a subject's facts can be spread over several rows.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "observation/subject_id",
+     "name": "subject_id",
+     "description": "A unique identifier for this subject minted by CDA. May change release-to-release. Contains no semantically reliable content. (Project codes and acronyms appearing as substrings in subject IDs will, when present, accurately indicate a project that the subject participates in, but coverage isn't complete, level of project varies arbitrarily, and subject-in-project characterization is generally neither complete nor representative.)",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "subject_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/observation_id_alias",
+     "name": "observation_id_alias",
+     "description": "CDA's internal integer key for this observation.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "observation_id_alias"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/diagnosis",
+     "name": "diagnosis",
+     "description": "A disease with which this subject was diagnosed, classified according to the World Health Organization's ICD-O-3 coding system.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "diagnosis"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/stage",
+     "name": "stage",
+     "description": "An estimate for this subject of the extent to which a cancer has grown and spread, classified according to the American Joint Committee on Cancer (AJCC)'s Tumor, lymph Node, and Metastasis (TNM) cancer staging system.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "stage"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/grade",
+     "name": "grade",
+     "description": "A clinical characterization for this subject of how well-differentiated a tumor is from surrounding tissue.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "grade"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/morphology",
+     "name": "morphology",
+     "description": "A clinical characterization for this subject of tumor morphology, classified according to the World Health Organization's ICD-O-3 coding system.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "morphology"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/age_at_observation",
+     "name": "age_at_observation",
+     "description": "The approximate age at which this observation was made, computed directly as (year_of_observation - subject.year_of_birth). Resulting values may exhibit error margins based on upstream masking or transformation of subject.year_of_birth by upstream data managers to protect personally identifiable information.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "age_at_observation"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/year_of_observation",
+     "name": "year_of_observation",
+     "description": "The year this observation was made. Values may be masked or transformed by upstream data managers to protect personally identifiable information.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "year_of_observation"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/vital_status",
+     "name": "vital_status",
+     "description": "Vital status (at present, values are restricted to \"alive\" or \"dead\") of the subject.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "vital_status"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/sex",
+     "name": "sex",
+     "description": "Sex of the subject.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "sex"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/observed_anatomic_site",
+     "name": "observed_anatomic_site",
+     "description": "Anatomic site observed, classified according to the Uber-anatomy ontology (UBERON).",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "observed_anatomic_site"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/resection_anatomic_site",
+     "name": "resection_anatomic_site",
+     "description": "Anatomic site from which material was sampled or removed, classified according to the Uber-anatomy ontology (UBERON).",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "resection_anatomic_site"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/observation_data_at_ctdc",
+     "name": "observation_data_at_ctdc",
+     "description": "Is there data on this observation at CTDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "observation_data_at_ctdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/observation_data_at_gc",
+     "name": "observation_data_at_gc",
+     "description": "Is there data on this observation at GC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "observation_data_at_gc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/observation_data_at_gdc",
+     "name": "observation_data_at_gdc",
+     "description": "Is there data on this observation at GDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "observation_data_at_gdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/observation_data_at_icdc",
+     "name": "observation_data_at_icdc",
+     "description": "Is there data on this observation at ICDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "observation_data_at_icdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/observation_data_at_idc",
+     "name": "observation_data_at_idc",
+     "description": "Is there data on this observation at IDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "observation_data_at_idc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "observation/observation_data_at_pdc",
+     "name": "observation_data_at_pdc",
+     "description": "Is there data on this observation at PDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "observation.parquet"
+      },
+      "extract": {
+       "column": "observation_data_at_pdc"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "treatment",
+   "name": "treatment",
+   "description": "One row per treatment of a subject.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/subject_id",
+     "name": "subject_id",
+     "description": "A unique identifier for this subject minted by CDA. May change release-to-release. Contains no semantically reliable content. (Project codes and acronyms appearing as substrings in subject IDs will, when present, accurately indicate a project that the subject participates in, but coverage isn't complete, level of project varies arbitrarily, and subject-in-project characterization is generally neither complete nor representative.)",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "subject_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_id_alias",
+     "name": "treatment_id_alias",
+     "description": "CDA's internal integer key for this treatment.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_id_alias"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_type",
+     "name": "treatment_type",
+     "description": "Type of treatment performed.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_type"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/therapeutic_agent",
+     "name": "therapeutic_agent",
+     "description": "A substance (medication) administered as part of this treatment.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "therapeutic_agent"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_anatomic_site",
+     "name": "treatment_anatomic_site",
+     "description": "Anatomic site targeted by this treatment, classified according to the Uber-anatomy ontology (UBERON).",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_anatomic_site"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_data_at_ctdc",
+     "name": "treatment_data_at_ctdc",
+     "description": "Is there data on this treatment at CTDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_data_at_ctdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_data_at_gc",
+     "name": "treatment_data_at_gc",
+     "description": "Is there data on this treatment at GC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_data_at_gc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_data_at_gdc",
+     "name": "treatment_data_at_gdc",
+     "description": "Is there data on this treatment at GDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_data_at_gdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_data_at_icdc",
+     "name": "treatment_data_at_icdc",
+     "description": "Is there data on this treatment at ICDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_data_at_icdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_data_at_idc",
+     "name": "treatment_data_at_idc",
+     "description": "Is there data on this treatment at IDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_data_at_idc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "treatment/treatment_data_at_pdc",
+     "name": "treatment_data_at_pdc",
+     "description": "Is there data on this treatment at PDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "treatment.parquet"
+      },
+      "extract": {
+       "column": "treatment_data_at_pdc"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "project",
+   "name": "project",
+   "description": "One row per project, study, program or collection linked to a subject.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_id",
+     "name": "project_id",
+     "description": "A unique identifier for this project minted by CDA. May change release-to-release. Contains no semantically reliable content.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_type",
+     "name": "project_type",
+     "description": "Project type: one of [ 'collection', 'dbgap_study', 'program', 'project', 'study' ].",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_type"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_name",
+     "name": "project_name",
+     "description": "Full project name.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_name"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_short_name",
+     "name": "project_short_name",
+     "description": "Short project name.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_short_name"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_data_at_ctdc",
+     "name": "project_data_at_ctdc",
+     "description": "Is there data on this project at CTDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_data_at_ctdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_data_at_gc",
+     "name": "project_data_at_gc",
+     "description": "Is there data on this project at GC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_data_at_gc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_data_at_gdc",
+     "name": "project_data_at_gdc",
+     "description": "Is there data on this project at GDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_data_at_gdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_data_at_icdc",
+     "name": "project_data_at_icdc",
+     "description": "Is there data on this project at ICDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_data_at_icdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_data_at_idc",
+     "name": "project_data_at_idc",
+     "description": "Is there data on this project at IDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_data_at_idc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "project/project_data_at_pdc",
+     "name": "project_data_at_pdc",
+     "description": "Is there data on this project at PDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "project.parquet"
+      },
+      "extract": {
+       "column": "project_data_at_pdc"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "subject_project",
+   "name": "subject_project",
+   "description": "Links subjects to projects.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "subject_project/subject_id",
+     "name": "subject_id",
+     "description": "A unique identifier for this subject minted by CDA. May change release-to-release. Contains no semantically reliable content. (Project codes and acronyms appearing as substrings in subject IDs will, when present, accurately indicate a project that the subject participates in, but coverage isn't complete, level of project varies arbitrarily, and subject-in-project characterization is generally neither complete nor representative.)",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject_project.parquet"
+      },
+      "extract": {
+       "column": "subject_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject_project/project_id",
+     "name": "project_id",
+     "description": "A unique identifier for this project minted by CDA. May change release-to-release. Contains no semantically reliable content.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject_project.parquet"
+      },
+      "extract": {
+       "column": "project_id"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "subject_upstream",
+   "name": "subject_upstream",
+   "description": "Each subject's identifiers at the source commons.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "subject_upstream/subject_id",
+     "name": "subject_id",
+     "description": "A unique identifier for this subject minted by CDA. May change release-to-release. Contains no semantically reliable content. (Project codes and acronyms appearing as substrings in subject IDs will, when present, accurately indicate a project that the subject participates in, but coverage isn't complete, level of project varies arbitrarily, and subject-in-project characterization is generally neither complete nor representative.)",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject_upstream.parquet"
+      },
+      "extract": {
+       "column": "subject_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject_upstream/upstream_source",
+     "name": "upstream_source",
+     "description": "The upstream data source from which this identifier was extracted by CDA.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject_upstream.parquet"
+      },
+      "extract": {
+       "column": "upstream_source"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject_upstream/upstream_field",
+     "name": "upstream_field",
+     "description": "What this identifier is called by the specified upstream data source, like for example \"case.submitter_id\" or \"participant.uuid\" or \"dicom_all.PatientID\".",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject_upstream.parquet"
+      },
+      "extract": {
+       "column": "upstream_field"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "subject_upstream/upstream_id",
+     "name": "upstream_id",
+     "description": "One identifier, exactly as published by the specified upstream data source.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "subject_upstream.parquet"
+      },
+      "extract": {
+       "column": "upstream_id"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "file",
+   "name": "file",
+   "description": "One row per file or, for IDC, per DICOM series.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_id",
+     "name": "file_id",
+     "description": "A unique identifier for this file minted by CDA. May change release-to-release. Contains no semantically reliable content with one exception: in the case of a DICOM series from IDC, this field will contain the crdc_series_uuid assigned by IDC to that DICOM series. Note that this crdc_series_uuid may change from one IDC release version to the next, according to IDC's data processing and identification rules.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_crdc_id",
+     "name": "file_crdc_id",
+     "description": "A planned identifier issued and managed by CRDC.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_crdc_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_name",
+     "name": "file_name",
+     "description": "File name or label (may optionally include local path prefix; this will not generally be a URI). In the case of DICOM series from IDC, this will be null.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_name"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_description",
+     "name": "file_description",
+     "description": "Optional text describing this file.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_description"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/access",
+     "name": "access",
+     "description": "Denotes controlled vs open access.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "access"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/size",
+     "name": "size",
+     "description": "File size in bytes. In the case of a DICOM series from IDC, the value in this field will be the sum of the sizes of all DICOM instances belonging to the series.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "size"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/format",
+     "name": "format",
+     "description": "File format (like JPEG, PDF or CSV).",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "format"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_type",
+     "name": "file_type",
+     "description": "File data type (like \"CT image\" or \"miRNA expression quantification\"). In the case of a DICOM series from IDC, this will be a decoded \"SOPClassName\" string corresponding to the \"SOPClassUID\" code assigned to DICOM instances belonging to the series.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_type"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/category",
+     "name": "category",
+     "description": "General category of file data. In the case of DICOM series from IDC, this will be decoded from the DICOM Modality code assigned to the series.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "category"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_data_at_ctdc",
+     "name": "file_data_at_ctdc",
+     "description": "Is there data on this file at CTDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_data_at_ctdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_data_at_gc",
+     "name": "file_data_at_gc",
+     "description": "Is there data on this file at GC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_data_at_gc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_data_at_gdc",
+     "name": "file_data_at_gdc",
+     "description": "Is there data on this file at GDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_data_at_gdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_data_at_icdc",
+     "name": "file_data_at_icdc",
+     "description": "Is there data on this file at ICDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_data_at_icdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_data_at_idc",
+     "name": "file_data_at_idc",
+     "description": "Is there data on this file at IDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_data_at_idc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_data_at_pdc",
+     "name": "file_data_at_pdc",
+     "description": "Is there data on this file at PDC?",
+     "dataType": "sc:Boolean",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_data_at_pdc"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_data_source_count",
+     "name": "file_data_source_count",
+     "description": "Number of commons with data on this file.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_data_source_count"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/file_id_alias",
+     "name": "file_id_alias",
+     "description": "CDA's internal integer key for this file. Joins file to file_subject and file_project. Changes between releases.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "file_id_alias"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/anatomic_site",
+     "name": "anatomic_site",
+     "description": "One or more anatomic sites described by this file.",
+     "dataType": "sc:Text",
+     "repeated": true,
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "anatomic_site"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/tumor_vs_normal",
+     "name": "tumor_vs_normal",
+     "description": "One or more tumor/normal characterizations of tissue samples described by this file.",
+     "dataType": "sc:Text",
+     "repeated": true,
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "tumor_vs_normal"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/drs_id",
+     "name": "drs_id",
+     "description": "UUID of the file's DRS object, resolvable at https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>. Missing where CDA lists none or, for an IDC series, several.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "drs_id"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file/drs_count",
+     "name": "drs_count",
+     "description": "Number of DRS objects that CDA lists for this file.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "file.parquet"
+      },
+      "extract": {
+       "column": "drs_count"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "file_subject",
+   "name": "file_subject",
+   "description": "Links files to subjects.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "file_subject/file_id_alias",
+     "name": "file_id_alias",
+     "description": "CDA's internal integer key for this file. Joins file to file_subject and file_project. Changes between releases.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "file_subject.parquet"
+      },
+      "extract": {
+       "column": "file_id_alias"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file_subject/subject_id",
+     "name": "subject_id",
+     "description": "A unique identifier for this subject minted by CDA. May change release-to-release. Contains no semantically reliable content. (Project codes and acronyms appearing as substrings in subject IDs will, when present, accurately indicate a project that the subject participates in, but coverage isn't complete, level of project varies arbitrarily, and subject-in-project characterization is generally neither complete nor representative.)",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file_subject.parquet"
+      },
+      "extract": {
+       "column": "subject_id"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "file_project",
+   "name": "file_project",
+   "description": "Links files to projects.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "file_project/file_id_alias",
+     "name": "file_id_alias",
+     "description": "CDA's internal integer key for this file. Joins file to file_subject and file_project. Changes between releases.",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "file_project.parquet"
+      },
+      "extract": {
+       "column": "file_id_alias"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "file_project/project_id",
+     "name": "project_id",
+     "description": "A unique identifier for this project minted by CDA. May change release-to-release. Contains no semantically reliable content.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "file_project.parquet"
+      },
+      "extract": {
+       "column": "project_id"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "@type": "cr:RecordSet",
+   "@id": "source",
+   "name": "source",
+   "description": "The version of each source commons that this CDA release was built from.",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "source/source",
+     "name": "source",
+     "description": "Data commons, or CDA itself.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "source.parquet"
+      },
+      "extract": {
+       "column": "source"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "source/version",
+     "name": "version",
+     "description": "Version of the source, as CDA reports it.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "source.parquet"
+      },
+      "extract": {
+       "column": "version"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "source/extraction_date",
+     "name": "extraction_date",
+     "description": "Date that CDA extracted the source.",
+     "dataType": "sc:Date",
+     "source": {
+      "fileObject": {
+       "@id": "source.parquet"
+      },
+      "extract": {
+       "column": "extraction_date"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
