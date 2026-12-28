@@ -1,0 +1,22 @@
+citHeader("To cite CancerDataAggregator, please cite the package and the paper that",
+    "describes the Cancer Data Aggregator and the other CRDC services:")
+
+bibentry(
+    bibtype = "Manual",
+    title = "CancerDataAggregator: Query NCI Cancer Data Aggregator Metadata Across Commons",
+    author = person("Sean", "Davis"),
+    year = "2026",
+    note = paste("R package version", meta$Version),
+    url = "https://github.com/seandavi/CancerDataAggregator"
+)
+
+bibentry(
+    bibtype = "Article",
+    title = "NCI Cancer Research Data Commons: Core Standards and Services",
+    author = "Arthur Brady and Amanda Charbonneau and Robert L Grossman and others",
+    journal = "Cancer Research",
+    year = "2024",
+    volume = "84",
+    pages = "1384--1387",
+    doi = "10.1158/0008-5472.CAN-23-2655"
+)
