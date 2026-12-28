@@ -177,8 +177,7 @@ observation |>
 ```
 
 `GC` is the General Commons and `IDC` the Imaging Data Commons. Most cells are
-empty, several diagnoses appear, and this patient is listed as both alive and
-dead. An object for analysis needs one row per patient, so we have to decide
+empty, and four different diagnoses appear. An object for analysis needs one row per patient, so we have to decide
 what to keep.
 
 First, count how often the rows of a patient disagree.

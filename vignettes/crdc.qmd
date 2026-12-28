@@ -601,7 +601,7 @@ overlap |>
     ggplot2::geom_point(size = 2.5, color = "#0072b2") +
     ggplot2::geom_text(
         ggplot2::aes(label = format(n, big.mark = ",", trim = TRUE)),
-        hjust = -0.2,
+        hjust = -0.35,
         size = 3.2
     ) +
     ggplot2::scale_x_log10(

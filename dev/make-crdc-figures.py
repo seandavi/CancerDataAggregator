@@ -65,7 +65,7 @@ def write(name, width, height, title, body):
         f'font-family="DejaVu Sans, Arial, sans-serif" fill="{INK}">'
         f"<title>{escape(title)}</title>"
         '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" '
-        'markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+        'markerWidth="7" markerHeight="7" orient="auto">'
         f'<path d="M0,0L10,5L0,10z" fill="{LINE}"/></marker></defs>'
         f'<rect width="{width}" height="{height}" fill="{WHITE}"/>'
         f"{''.join(body)}</svg>\n"

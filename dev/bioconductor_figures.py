@@ -54,7 +54,7 @@ def svg(name, width, height, label, body):
         f'font-family="Helvetica, Arial, sans-serif" fill="{INK}">'
         f"<title>{escape(label)}</title>"
         '<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" '
-        'markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+        'markerWidth="7" markerHeight="7" orient="auto">'
         f'<path d="M 0 0 L 10 5 L 0 10 z" fill="{INK}"/></marker></defs>'
         f'<rect width="{width}" height="{height}" fill="#ffffff"/>'
         + "".join(body)
