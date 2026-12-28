@@ -621,8 +621,8 @@ median for complex I.
 #|   RNA against protein in tumor samples for CA9 and for the complex I subunit
 #|   with the median correlation. Each point is one tumor.
 #| fig-alt: >
-#|   Two scatter plots. For CA9, protein rises steadily with RNA. For the complex
-#|   I subunit, the points form a shapeless cloud.
+#|   Two scatter plots. For CA9, protein rises steadily with RNA. For the
+#|   complex I subunit, the points form a shapeless cloud.
 #| fig-width: 7
 #| fig-height: 3.5
 complex1 <- measured[grepl("^NDUF[ABCSV][0-9]", measured$symbol), ]
