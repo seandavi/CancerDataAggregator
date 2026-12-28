@@ -16,6 +16,7 @@
   "field": "cr:field",
   "fileObject": "cr:fileObject",
   "recordSet": "cr:recordSet",
+  "repeated": "cr:repeated",
   "source": "cr:source"
  },
  "@type": "sc:Dataset",
@@ -25,7 +26,6 @@
  "version": "example",
  "datePublished": "2026-12-28",
  "url": "https://huggingface.co/datasets/seandavis/cda",
- "license": "https://cda.readthedocs.io/en/latest/",
  "creator": {
   "@type": "sc:Person",
   "name": "Sean Davis",

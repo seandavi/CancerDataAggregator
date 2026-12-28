@@ -100,6 +100,12 @@ OURS = {
     "version": "Version of the source, as CDA reports it.",
     "extraction_date": "Date that CDA extracted the source.",
 }
+
+
+def quote(path: Path) -> str:
+    return "'" + str(path).replace("'", "''") + "'"
+
+
 CROISSANT_TYPE = {"BOOLEAN": "sc:Boolean", "BIGINT": "sc:Integer", "DATE": "sc:Date"}
 
 
@@ -107,7 +113,7 @@ def load(con: duckdb.DuckDBPyConnection, raw: Path) -> None:
     big = "maximum_object_size = 100000000"
     for name, table in (("s", "subject"), ("f", "file")):
         con.execute(
-            f"""CREATE TABLE {name} AS SELECT * FROM read_json('{raw}/{table}/*.jsonl.gz',
+            f"""CREATE TABLE {name} AS SELECT * FROM read_json({quote(raw / table / '*.jsonl.gz')},
             format = 'newline_delimited', union_by_name = true, sample_size = -1, {big})"""
         )
     con.execute(
@@ -115,7 +121,7 @@ def load(con: duckdb.DuckDBPyConnection, raw: Path) -> None:
     )
     con.execute(
         f"""CREATE TABLE r AS SELECT unnest(result, recursive := true)
-        FROM read_json('{raw}/release_metadata.json', {big})"""
+        FROM read_json({quote(raw / 'release_metadata.json')}, {big})"""
     )
 
 
@@ -145,7 +151,10 @@ def check(con: duckdb.DuckDBPyConnection) -> list[str]:
         ("file_subject", "file_id_alias", "file"), ("file_project", "project_id", "project"),
         ("file_project", "file_id_alias", "file"),
     ):
-        lost = one(f"SELECT count(*) FROM {table} WHERE {key} NOT IN (SELECT {key} FROM {parent})")
+        lost = one(
+            f"""SELECT count(*) FROM {table}
+            WHERE {key} IS NULL OR {key} NOT IN (SELECT {key} FROM {parent})"""
+        )
         if lost:
             problems.append(f"{table}: {lost} rows whose {key} is not in {parent}")
     # drs_id must account for every file that has exactly one DRS URI.
@@ -178,7 +187,7 @@ def croissant(release: str, version: str, date: str, tables: list[dict]) -> dict
             "citeAs": "cr:citeAs", "column": "cr:column", "conformsTo": "dct:conformsTo",
             "dataType": {"@id": "cr:dataType", "@type": "@vocab"}, "extract": "cr:extract",
             "field": "cr:field", "fileObject": "cr:fileObject", "recordSet": "cr:recordSet",
-            "source": "cr:source",
+            "repeated": "cr:repeated", "source": "cr:source",
         },
         "@type": "sc:Dataset",
         "conformsTo": "http://mlcommons.org/croissant/1.0",
@@ -187,7 +196,6 @@ def croissant(release: str, version: str, date: str, tables: list[dict]) -> dict
         "version": release,
         "datePublished": date,
         "url": f"https://huggingface.co/datasets/{REPO}",
-        "license": "https://cda.readthedocs.io/en/latest/",
         "creator": {"@type": "sc:Person", "name": "Sean Davis", "url": HOME},
         "citeAs": f"Cancer Data Aggregator, National Cancer Institute, release {version}. "
         f"Snapshot by the CancerDataAggregator R package, {HOME}.",
@@ -231,7 +239,6 @@ def card(release: str, version: str, tables: list[dict]) -> str:
     return f"""---
 license: other
 license_name: cda-no-explicit-license
-license_link: https://cda.readthedocs.io/en/latest/
 pretty_name: Cancer Data Aggregator metadata snapshot
 tags:
 - cancer
@@ -316,10 +323,10 @@ def build(raw: Path, out: Path, release: str | None = None) -> str:
     tables = []
     for name, (description, _) in TABLES.items():
         path = out / f"{name}.parquet"
-        con.execute(f"COPY {name} TO '{path}' (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 15)")
+        con.execute(f"COPY {name} TO {quote(path)} (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 15)")
         tables.append({
             "name": name, "description": description, "bytes": path.stat().st_size,
-            "rows": con.execute(f"SELECT count(*) FROM '{path}'").fetchone()[0],
+            "rows": con.execute(f"SELECT count(*) FROM {quote(path)}").fetchone()[0],
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "columns": [
                 {"name": c, "type": t, "description": describe(c, cda)}
@@ -339,6 +346,8 @@ def main() -> None:
     p.add_argument("raw", type=Path)
     p.add_argument("out", type=Path)
     a = p.parse_args()
+    if not (a.raw / "COMPLETE").exists():
+        raise SystemExit(f"{a.raw} is not a finished pull; rerun extract.py")
     print(f"release {build(a.raw, a.out)} is ready in {a.out}")
 
 

@@ -14,6 +14,7 @@ guaranteed to be disjoint. Ranges of `<table>_id_alias` are.
 """
 import argparse
 import gzip
+import http.client
 import json
 import time
 import urllib.error
@@ -53,7 +54,7 @@ def call(path: str, body: dict | None = None, tries: int = 7) -> dict:
             if e.code < 500 and e.code != 429:
                 raise SystemExit(f"HTTP {e.code}: {e.read().decode()[:500]}")
             err: Exception = e
-        except (OSError, ValueError) as e:  # dropped connection, cut-off JSON
+        except (OSError, ValueError, http.client.IncompleteRead) as e:  # dropped connection, cut-off JSON
             err = e
         print(f"retry {i + 1} {path}: {err}", flush=True)
         time.sleep(2**i)
@@ -104,14 +105,18 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     release = call("/release_metadata/")
     saved = out / "release_metadata.json"
-    if saved.exists() and json.loads(saved.read_text()) != release:
+    if not saved.exists():
+        part = saved.with_suffix(".part")
+        part.write_text(json.dumps(release))
+        part.rename(saved)
+    elif json.loads(saved.read_text()) != release:
         raise SystemExit(f"{out} holds a different CDA release; use a new directory")
-    saved.write_text(json.dumps(release))
     (out / "columns.json").write_text(json.dumps(call("/columns/")))
     for table in ADD:
         pull(table, out / table)
     if call("/release_metadata/") != release:
         raise SystemExit("CDA changed release during the pull; start again")
+    (out / "COMPLETE").touch()  # build.py requires it
     print("done")
 
 

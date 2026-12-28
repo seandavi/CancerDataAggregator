@@ -39,16 +39,15 @@ cda_con <- function(
         fetch <- .fetcher(release, cache)
     } else {
         .check_string(path, "path")
-        fetch <- function(file, sha256 = NULL) {
+        fetch <- function(file, read) {
             local <- file.path(path, file)
             if (!file.exists(local)) {
                 stop("No ", file, " in '", path, "'.", call. = FALSE)
             }
-            .check_sha256(local, sha256)
-            local
+            read(local)
         }
     }
-    snapshot <- jsonlite::read_json(fetch("croissant.json"))
+    snapshot <- fetch("croissant.json", jsonlite::read_json)
     tables <- snapshot$recordSet
     names(tables) <- vapply(tables, `[[`, "", "name")
     if (!files) {
@@ -62,7 +61,10 @@ cda_con <- function(
     on.exit(if (!ok) DBI::dbDisconnect(con))
     for (table in tables) {
         file <- paste0(table$name, ".parquet")
-        parquet <- fetch(file, sha256[[file]])
+        parquet <- fetch(file, function(local) {
+            .check_sha256(local, sha256[[file]])
+            local
+        })
         .create_view(con, table, parquet)
     }
     ok <- TRUE
@@ -82,12 +84,14 @@ cda_example <- function() {
 
 .file_tables <- c("file", "file_subject", "file_project")
 
-# A function that returns the cached copy of one file of a release, after
-# downloading it if needed. Releases are git tags, so a URL's content is fixed.
+# A function that applies `read` to the cached copy of one file of a release,
+# after downloading it if needed. Releases are git tags, so a URL's content is
+# fixed. A copy that `read` can't use is dropped, so that the next call
+# downloads it again.
 .fetcher <- function(release, cache) {
     bfc <- BiocFileCache::BiocFileCache(cache, ask = FALSE)
     base <- "https://huggingface.co/datasets/seandavis/cda/resolve"
-    function(file, sha256 = NULL) {
+    function(file, read) {
         url <- paste(base, release, file, sep = "/")
         local <- tryCatch(
             unname(BiocFileCache::bfcrpath(bfc, url)),
@@ -103,27 +107,27 @@ cda_example <- function() {
                 )
             }
         )
-        tryCatch(.check_sha256(local, sha256), error = function(e) {
-            # Forget the bad copy, so that the next call downloads it again.
+        tryCatch(read(local), error = function(e) {
             hit <- BiocFileCache::bfcquery(bfc, url, "rname", exact = TRUE)
             BiocFileCache::bfcremove(bfc, hit$rid)
-            stop(e)
+            stop(
+                "The cached copy of ",
+                file,
+                " was damaged and has been removed. Try again. (",
+                conditionMessage(e),
+                ")",
+                call. = FALSE
+            )
         })
-        local
     }
 }
 
 .check_sha256 <- function(file, sha256) {
-    if (
-        !is.null(sha256) && !identical(unname(tools::sha256sum(file)), sha256)
-    ) {
-        stop(
-            "'",
-            file,
-            "' does not match its checksum. Try again, in case the download ",
-            "was cut off.",
-            call. = FALSE
-        )
+    if (is.null(sha256)) {
+        stop("croissant.json has no checksum for '", file, "'.", call. = FALSE)
+    }
+    if (!identical(unname(tools::sha256sum(file)), sha256)) {
+        stop("'", file, "' does not match its checksum.", call. = FALSE)
     }
 }
 

@@ -59,7 +59,11 @@ test_that("odd paths work and a changed file is refused", {
     DBI::dbDisconnect(copy)
 
     writeLines("damaged", file.path(dir, "subject.parquet"))
-    expect_error(cda_con(path = dir), "checksum")
+    expect_error(cda_con(path = dir), "does not match its checksum")
+
+    manifest <- file.path(dir, "croissant.json")
+    writeLines(gsub("sha256", "md5", readLines(manifest)), manifest)
+    expect_error(cda_con(path = dir), "no checksum")
 })
 
 test_that("the published release opens from the cache", {
@@ -70,11 +74,13 @@ test_that("the published release opens from the cache", {
     DBI::dbDisconnect(release)
 
     # A damaged download is dropped, then fetched again.
-    parquet <- list.files(cache, "parquet$", full.names = TRUE)[1]
-    writeLines("damaged", parquet)
-    expect_error(cda_con("2026-12", cache = cache), "checksum")
-    release <- cda_con("2026-12", cache = cache)
-    DBI::dbDisconnect(release)
+    for (kind in c("parquet$", "json$")) {
+        cached <- list.files(cache, kind, full.names = TRUE)[1]
+        writeLines("damaged", cached)
+        expect_error(cda_con("2026-12", cache = cache), "damaged")
+        release <- cda_con("2026-12", cache = cache)
+        DBI::dbDisconnect(release)
+    }
     expect_error(cda_con("1999-01", cache = cache), "Could not download")
 })
 
