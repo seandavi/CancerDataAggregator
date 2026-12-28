@@ -76,48 +76,104 @@ def write(name, width, height, title, body):
 
 def who_is_who():
     body = [
-        box(20, 40, 220, 160, ORANGE, "Research program", [
-            "pays for and makes data",
-            "",
-            "TCGA, TARGET, CPTAC,",
-            "HTAN, CCDI",
-        ]),
-        box(370, 40, 260, 160, BLUE, "Data commons", [
-            "stores data and gives access",
-            "",
-            "GDC, PDC, IDC, GC,",
-            "ICDC, CTDC, PSDC",
-        ]),
-        box(760, 40, 220, 160, BLUE, "Portal and API", [
-            "a commons' website and",
-            "programming interface",
-            "",
-            "where you search",
-            "and download",
-        ]),
+        box(
+            20,
+            40,
+            220,
+            160,
+            ORANGE,
+            "Research program",
+            [
+                "pays for and makes data",
+                "",
+                "TCGA, TARGET, CPTAC,",
+                "HTAN, CCDI",
+            ],
+        ),
+        box(
+            370,
+            40,
+            260,
+            160,
+            BLUE,
+            "Data commons",
+            [
+                "stores data and gives access",
+                "",
+                "GDC, PDC, IDC, GC,",
+                "ICDC, CTDC, PSDC",
+            ],
+        ),
+        box(
+            760,
+            40,
+            220,
+            160,
+            BLUE,
+            "Portal and API",
+            [
+                "a commons' website and",
+                "programming interface",
+                "",
+                "where you search",
+                "and download",
+            ],
+        ),
         line([(240, 120), (368, 120)]),
         text(305, 110, "submits data", 12),
         line([(630, 120), (758, 120)]),
         text(695, 110, "serves", 12),
-        box(20, 300, 220, 130, GRAY, "TCIA", [
-            "de-identifies and",
-            "publishes cancer images;",
-            "not a CRDC commons",
-        ]),
-        box(265, 300, 220, 130, GREEN, "CDA", [
-            "copies descriptions from",
-            "six commons and links",
-            "records of one subject",
-        ]),
-        box(515, 300, 220, 130, GREEN, "DCF", [
-            "gives files permanent",
-            "identifiers (DRS) and",
-            "checks who may read",
-        ]),
-        box(760, 300, 220, 130, GRAY, "dbGaP", [
-            "where you apply to use",
-            "controlled human data",
-        ]),
+        box(
+            20,
+            300,
+            220,
+            130,
+            GRAY,
+            "TCIA",
+            [
+                "de-identifies and",
+                "publishes cancer images;",
+                "not a CRDC commons",
+            ],
+        ),
+        box(
+            265,
+            300,
+            220,
+            130,
+            GREEN,
+            "CDA",
+            [
+                "copies descriptions from",
+                "six commons and links",
+                "records of one subject",
+            ],
+        ),
+        box(
+            515,
+            300,
+            220,
+            130,
+            GREEN,
+            "DCF",
+            [
+                "gives files permanent",
+                "identifiers (DRS) and",
+                "checks who may read",
+            ],
+        ),
+        box(
+            760,
+            300,
+            220,
+            130,
+            GRAY,
+            "dbGaP",
+            [
+                "where you apply to use",
+                "controlled human data",
+            ],
+        ),
         line([(130, 298), (130, 250), (385, 250), (385, 202)]),
         text(137, 242, "public DICOM images go to IDC", 12, "start"),
         line([(435, 298), (435, 202)]),
@@ -126,15 +182,21 @@ def who_is_who():
         text(592, 280, "serves", 12, "start"),
         line([(870, 298), (870, 255), (615, 255), (615, 202)]),
         text(752, 247, "permits access", 12),
-        legend(20, 455, [
-            (ORANGE, False, "makes data"),
-            (BLUE, False, "stores and serves data"),
-            (GREEN, False, "CRDC service across commons"),
-            (GRAY, False, "outside CRDC"),
-        ]),
+        legend(
+            20,
+            455,
+            [
+                (ORANGE, False, "makes data"),
+                (BLUE, False, "stores and serves data"),
+                (GREEN, False, "CRDC service across commons"),
+                (GRAY, False, "outside CRDC"),
+            ],
+        ),
     ]
     write(
-        "crdc-map.svg", 1000, 485,
+        "crdc-map.svg",
+        1000,
+        485,
         "Programs, data commons, portals and services around the CRDC",
         body,
     )
@@ -152,76 +214,134 @@ def table_box(x, y, name, rows, fill=BLUE, dashed=False):
     ]
     for i, row in enumerate(rows):
         note = row.startswith("1 row")
-        out.append(
-            text(x + 10, y + 45 + 17 * i, row, 11.5, "start", italic=note)
-        )
+        out.append(text(x + 10, y + 45 + 17 * i, row, 11.5, "start", italic=note))
     return "".join(out)
 
 
 def er():
     def rel(a, b, card_a, card_b, pos_a, pos_b):
-        return "".join([
-            line([a, b], False),
-            text(*pos_a, card_a, 12, bold=True),
-            text(*pos_b, card_b, 12, bold=True),
-        ])
+        return "".join(
+            [
+                line([a, b], False),
+                text(*pos_a, card_a, 12, bold=True),
+                text(*pos_b, card_b, 12, bold=True),
+            ]
+        )
 
     body = [
-        table_box(20, 90, "observation", [
-            "PK observation_id_alias",
-            "FK subject_id",
-            "diagnosis, stage, grade, ...",
-            "1 row = one record from one commons",
-        ]),
-        table_box(20, 260, "treatment", [
-            "PK treatment_id_alias",
-            "FK subject_id",
-            "treatment_type, therapeutic_agent",
-            "1 row = one treatment record",
-        ]),
-        table_box(20, 430, "subject_upstream", [
-            "FK subject_id",
-            "upstream_source, upstream_field",
-            "upstream_id",
-            "1 row = one identifier at a commons",
-        ]),
-        table_box(375, 260, "subject", [
-            "PK subject_id",
-            "species, year_of_birth, race, ...",
-            "subject_data_at_gdc, ... _pdc",
-            "1 row = one person or dog",
-        ], ORANGE),
-        table_box(375, 60, "subject_project", [
-            "FK subject_id",
-            "FK project_id",
-            "1 row = a subject in a project",
-        ]),
-        table_box(730, 60, "project", [
-            "PK project_id",
-            "project_type, project_short_name",
-            "1 row = a program, project, study,",
-            "collection or dbGaP study",
-        ]),
-        table_box(375, 490, "file_subject", [
-            "FK file_id_alias",
-            "FK subject_id",
-            "1 row = a file about a subject",
-        ], GREEN, True),
-        table_box(730, 275, "file_project", [
-            "FK file_id_alias",
-            "FK project_id",
-            "1 row = a file in a project",
-        ], GREEN, True),
-        table_box(730, 490, "file", [
-            "PK file_id_alias",
-            "file_id, drs_id, access, size, ...",
-            "1 row = one file",
-            "(IDC: one DICOM series)",
-        ], GREEN, True),
-        table_box(375, 630, "source", [
-            "source, version, extraction_date",
-            "1 row = a commons (or CDA) release",
-        ], GRAY),
+        table_box(
+            20,
+            90,
+            "observation",
+            [
+                "PK observation_id_alias",
+                "FK subject_id",
+                "diagnosis, stage, grade, ...",
+                "1 row = one record from one commons",
+            ],
+        ),
+        table_box(
+            20,
+            260,
+            "treatment",
+            [
+                "PK treatment_id_alias",
+                "FK subject_id",
+                "treatment_type, therapeutic_agent",
+                "1 row = one treatment record",
+            ],
+        ),
+        table_box(
+            20,
+            430,
+            "subject_upstream",
+            [
+                "FK subject_id",
+                "upstream_source, upstream_field",
+                "upstream_id",
+                "1 row = one identifier at a commons",
+            ],
+        ),
+        table_box(
+            375,
+            260,
+            "subject",
+            [
+                "PK subject_id",
+                "species, year_of_birth, race, ...",
+                "subject_data_at_gdc, ... _pdc",
+                "1 row = one person or dog",
+            ],
+            ORANGE,
+        ),
+        table_box(
+            375,
+            60,
+            "subject_project",
+            [
+                "FK subject_id",
+                "FK project_id",
+                "1 row = a subject in a project",
+            ],
+        ),
+        table_box(
+            730,
+            60,
+            "project",
+            [
+                "PK project_id",
+                "project_type, project_short_name",
+                "1 row = a program, project, study,",
+                "collection or dbGaP study",
+            ],
+        ),
+        table_box(
+            375,
+            490,
+            "file_subject",
+            [
+                "FK file_id_alias",
+                "FK subject_id",
+                "1 row = a file about a subject",
+            ],
+            GREEN,
+            True,
+        ),
+        table_box(
+            730,
+            275,
+            "file_project",
+            [
+                "FK file_id_alias",
+                "FK project_id",
+                "1 row = a file in a project",
+            ],
+            GREEN,
+            True,
+        ),
+        table_box(
+            730,
+            490,
+            "file",
+            [
+                "PK file_id_alias",
+                "file_id, drs_id, access, size, ...",
+                "1 row = one file",
+                "(IDC: one DICOM series)",
+            ],
+            GREEN,
+            True,
+        ),
+        table_box(
+            375,
+            630,
+            "source",
+            [
+                "source, version, extraction_date",
+                "1 row = a commons (or CDA) release",
+            ],
+            GRAY,
+        ),
         # subject to its three record tables
         line([(375, 290), (320, 290), (320, 140), (270, 140)], False),
         text(362, 283, "1", 12, bold=True),
@@ -239,22 +359,30 @@ def er():
         rel((625, 530), (730, 530), "0..*", "1", (645, 522), (718, 522)),
         rel((855, 162), (855, 275), "1", "0..*", (867, 179), (875, 267)),
         rel((855, 360), (855, 490), "1..*", "1", (875, 377), (867, 482)),
-        legend(20, 725, [
-            (ORANGE, False, "center of the model"),
-            (BLUE, False, "loaded by default"),
-            (GREEN, True, "only with files = TRUE"),
-            (GRAY, False, "no links"),
-        ]),
+        legend(
+            20,
+            725,
+            [
+                (ORANGE, False, "center of the model"),
+                (BLUE, False, "loaded by default"),
+                (GREEN, True, "only with files = TRUE"),
+                (GRAY, False, "no links"),
+            ],
+        ),
         text(
-            20, 765,
+            20,
+            765,
             "PK: primary key (unique in its table). FK: foreign key "
             "(points to a PK). Line ends: 1 = exactly one, 0..* = any "
             "number, 1..* = one or more.",
-            12, "start",
+            12,
+            "start",
         ),
     ]
     write(
-        "cda-tables.svg", 1000, 780,
+        "cda-tables.svg",
+        1000,
+        780,
         "Entity-relationship diagram of the ten CancerDataAggregator tables",
         body,
     )
@@ -265,22 +393,32 @@ def workflow():
         text(160, 30, "1. Find (this package)", 15, bold=True),
         text(510, 30, "2. Fetch (per commons)", 15, bold=True),
         text(850, 30, "3. Analyze", 15, bold=True),
-        box(30, 45, 260, 430, GREEN, "CancerDataAggregator", [
-            "CDA snapshot on your computer",
-        ]),
+        box(
+            30,
+            45,
+            260,
+            430,
+            GREEN,
+            "CancerDataAggregator",
+            [
+                "CDA snapshot on your computer",
+            ],
+        ),
     ]
-    for i, s in enumerate([
-        "Which subjects have",
-        "the data I need?",
-        "",
-        "What are they called",
-        "at each commons?",
-        "(subject_upstream)",
-        "",
-        "Which files are theirs,",
-        "and are they open?",
-        "(cda_files)",
-    ]):
+    for i, s in enumerate(
+        [
+            "Which subjects have",
+            "the data I need?",
+            "",
+            "What are they called",
+            "at each commons?",
+            "(subject_upstream)",
+            "",
+            "Which files are theirs,",
+            "and are they open?",
+            "(cda_files)",
+        ]
+    ):
         body.append(text(160, 150 + 22 * i, s, 13))
     lanes = [
         ("GDC: genomics", "GenomicDataCommons, TCGAbiolinks"),
@@ -295,26 +433,44 @@ def workflow():
         body.append(line([(290, y + 38), (368, y + 38)]))
         body.append(line([(660, y + 38), (718, y + 38)]))
     body += [
-        box(720, 45, 260, 430, ORANGE, "R and Bioconductor", [
-            "objects and methods",
-        ]),
+        box(
+            720,
+            45,
+            260,
+            430,
+            ORANGE,
+            "R and Bioconductor",
+            [
+                "objects and methods",
+            ],
+        ),
     ]
-    for i, s in enumerate([
-        "SummarizedExperiment",
-        "MultiAssayExperiment",
-        "SingleCellExperiment",
-        "",
-        "differential expression,",
-        "survival, plots, ...",
-    ]):
+    for i, s in enumerate(
+        [
+            "SummarizedExperiment",
+            "MultiAssayExperiment",
+            "SingleCellExperiment",
+            "",
+            "differential expression,",
+            "survival, plots, ...",
+        ]
+    ):
         body.append(text(850, 180 + 22 * i, s, 13))
-    body.append(legend(30, 495, [
-        (GREEN, False, "find subjects and identifiers"),
-        (BLUE, False, "download the data"),
-        (ORANGE, False, "analyze it"),
-    ]))
+    body.append(
+        legend(
+            30,
+            495,
+            [
+                (GREEN, False, "find subjects and identifiers"),
+                (BLUE, False, "download the data"),
+                (ORANGE, False, "analyze it"),
+            ],
+        )
+    )
     write(
-        "cda-workflow.svg", 1010, 525,
+        "cda-workflow.svg",
+        1010,
+        525,
         "CDA finds subjects and identifiers; other tools fetch and analyze",
         body,
     )
