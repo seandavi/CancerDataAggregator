@@ -41,7 +41,9 @@ results.
 values first, for example with
 \code{cda_tbl(con, "observation") |> dplyr::count(stage, sort = TRUE)}.
 A filter on a value that does not occur gives zero rows, not an error.
-\item Many values are missing, and a missing value does not mean "no".
+\item Many values are missing, and a missing value does not mean "no". For
+example, no CTDC file has an \code{access} value, so a filter on \code{access} drops
+them all.
 \item Identifiers can change between CDA releases, so name the release you used.
 }
 }

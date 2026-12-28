@@ -96,6 +96,8 @@ OURS = {
     "https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>. "
     "Missing where CDA lists none or, for an IDC series, several.",
     "drs_count": "Number of DRS objects that CDA lists for this file.",
+    "file_type": "Kind of data in the file. Most commons give a numeric code, not a name; "
+    "for GDC, look the file up to get its data type.",
     "source": "Data commons, or CDA itself.",
     "version": "Version of the source, as CDA reports it.",
     "extraction_date": "Date that CDA extracted the source.",

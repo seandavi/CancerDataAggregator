@@ -30,7 +30,9 @@
 #'   values first, for example with
 #'   `cda_tbl(con, "observation") |> dplyr::count(stage, sort = TRUE)`.
 #'   A filter on a value that does not occur gives zero rows, not an error.
-#' * Many values are missing, and a missing value does not mean "no".
+#' * Many values are missing, and a missing value does not mean "no". For
+#'   example, no CTDC file has an `access` value, so a filter on `access` drops
+#'   them all.
 #' * Identifiers can change between CDA releases, so name the release you used.
 #'
 #' @section Articles:

@@ -484,8 +484,7 @@ Do not assume one file per patient and tissue. For the 100 patients of the
 packaged data, the same search found 265 files. Some patients have several tumor
 samples. A few files were sequenced from a pool of two or three tumor samples,
 and GDC then lists all of them. CDA's `tumor_vs_normal` agreed with GDC's tissue
-type for all 265 files. One such pool is in the packaged data: the RNA of sample
-`C3L-00088-01` also contains sample `C3L-00088-02`.
+type for all 265 files. The packaged data leaves such pools out.
 
 ### Downloading and assembling
 

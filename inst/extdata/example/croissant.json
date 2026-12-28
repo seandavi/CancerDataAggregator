@@ -1203,7 +1203,7 @@
      "@type": "cr:Field",
      "@id": "file/file_type",
      "name": "file_type",
-     "description": "File data type (like \"CT image\" or \"miRNA expression quantification\"). In the case of a DICOM series from IDC, this will be a decoded \"SOPClassName\" string corresponding to the \"SOPClassUID\" code assigned to DICOM instances belonging to the series.",
+     "description": "Kind of data in the file. Most commons give a numeric code, not a name; for GDC, look the file up to get its data type.",
      "dataType": "sc:Text",
      "source": {
       "fileObject": {

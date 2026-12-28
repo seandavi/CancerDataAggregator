@@ -1,7 +1,7 @@
 # Builds inst/extdata/kidney.rds, the RNA and protein data behind the vignettes
-# "RNA and protein in kidney cancer" and "Into Bioconductor objects".
+# "RNA and protein in kidney cancer" and "From CDA to Bioconductor objects".
 #
-#   Rscript inst/scripts/make-kidney-data.R
+#   Rscript inst/scripts/make-kidney-data.R   (from the top of the repository)
 #
 # Sources, all open access:
 #   cohort   CDA release 2026-12: subjects of PDC study PDC000127
@@ -76,13 +76,16 @@ files <- GenomicDataCommons::files() |>
         c("file_id", "cases.samples.submitter_id")
     ) |>
     GenomicDataCommons::results_all()
+rna_samples <- lapply(
+    files$cases,
+    function(case) unique(case$samples[[1]]$submitter_id)
+)
+# A few files hold RNA pooled from several samples of a patient. Leave them
+# out: their protein was measured on one sample.
+one <- lengths(rna_samples) == 1L
 rna_files <- data.frame(
-    rna_file_id = files$file_id,
-    sample_id = vapply(
-        files$cases,
-        function(case) case$samples[[1]]$submitter_id[1],
-        ""
-    )
+    rna_file_id = files$file_id[one],
+    sample_id = unlist(rna_samples[one])
 )
 
 samples <- merge(

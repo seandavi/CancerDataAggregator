@@ -21,4 +21,3 @@
 ^vignettes/.*\.html$
 ^.*\.Rproj$
 ^\.Rproj\.user$
-^dev$
