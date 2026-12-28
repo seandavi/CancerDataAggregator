@@ -22,9 +22,10 @@ authors:
     roles: [aut]
 
 reference:
-  - title: Open a snapshot
+  - title: Open a release
     contents:
       - cda_con
   - title: Query it
     contents:
       - cda_tables
+      - cda_files

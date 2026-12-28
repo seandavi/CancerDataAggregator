@@ -11,14 +11,8 @@ The National Cancer Institute's
 can answer questions such as "which patients have genomic, proteomic *and*
 imaging data?"
 
-This package queries a **snapshot** of the CDA tables: a directory of Parquet
-files taken from one CDA release. It is not an official NCI product.
-
-::: {.callout-note}
-There is no CDA snapshot to download yet. This guide uses a small example that
-comes with the package. It has the layout of the real tables, but **its subjects
-are invented**.
-:::
+This package downloads a **snapshot** of the CDA tables, made from one CDA
+release, and queries it on your computer. It is not an official NCI product.
 
 ## Installation
 
@@ -31,14 +25,32 @@ if (!requireNamespace("BiocManager", quietly = TRUE)) {
 BiocManager::install("seandavi/CancerDataAggregator")
 ```
 
-## Open a snapshot
+## Open a release
+
+Name the release you want. The first call downloads it, and later calls use the
+copy in your cache.
+
+```{r}
+#| label: open-release
+#| eval: false
+library(CancerDataAggregator)
+con <- cda_con("2026-12")
+```
+
+The rest of this guide uses a small example that comes with the package. It has
+the layout of a real release, but **its subjects are invented**. All of the code
+works the same way on a real release.
 
 ```{r}
 #| label: open
 library(CancerDataAggregator)
-con <- cda_con(cda_example())
+con <- cda_con(path = cda_example(), files = TRUE)
 cda_tables(con)
 ```
+
+`files = TRUE` also opens the three file tables. They are much larger than the
+rest, so by default they are left out. On a real release, `cda_release(con)`
+lists the version of each source commons.
 
 `cda_columns()` lists the columns of one table, or of all of them.
 
@@ -77,8 +89,8 @@ cda_tbl(con, "subject_upstream") |>
 
 ## Read observations with care
 
-A subject can have several observation rows, and CDA sometimes puts a diagnosis
-and its stage on different rows:
+Each observation row comes from one commons, and CDA does not merge them. A
+subject's diagnosis and stage can therefore be on different rows:
 
 ```{r}
 #| label: observations
@@ -103,6 +115,31 @@ lung |>
     dplyr::distinct(subject_id) |>
     dplyr::collect()
 ```
+
+## Find their files
+
+`cda_files()` takes a table of subjects, or a character vector of their
+identifiers, and gives one row per subject and file.
+
+```{r}
+#| label: files
+in_three |>
+    cda_files(con = con) |>
+    dplyr::select(subject_id, category, format, access, drs_id, drs_count) |>
+    dplyr::collect()
+```
+
+This package does not download the files. What you need depends on the commons:
+
+- **GDC:** `file_id` is the GDC file UUID, which GenomicDataCommons and the GDC
+  Data Transfer Tool take. Index files (BAI, TBI) are the exception. GDC lists
+  them under their parent file, and CDA gives them no `access` value.
+- **IDC:** each row is a DICOM series, and `file_id` is the name of its folder in
+  IDC's public buckets. `drs_id` is missing when a series has several images.
+- **Any commons:** `drs_id` can be looked up at
+  `https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>`.
+
+Controlled files need dbGaP authorization.
 
 ## Use SQL
 

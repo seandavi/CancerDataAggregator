@@ -48,7 +48,28 @@ site: install
 
 # Rebuild the invented example snapshot
 example:
-    Rscript inst/scripts/make-example.R
+    uv run etl/example.py
+
+# Lint the Python code
+lint-etl:
+    uvx ruff@0.14.0 check etl
+
+# Pull the current CDA release (about 1.5 hours; resumes)
+extract dir:
+    uv run etl/extract.py {{dir}}
+
+# Check a pull and turn it into a snapshot
+build dir out:
+    uv run etl/build.py {{dir}} {{out}}
+
+# Upload a snapshot to Hugging Face and tag it, such as `just publish out 2026-12`
+publish out release:
+    hf upload seandavis/cda {{out}} . --repo-type dataset --commit-message "CDA release {{release}}"
+    hf repo tag create seandavis/cda {{release}} --repo-type dataset
+
+# Run the tests against the published release
+test-live:
+    CDA_INTEGRATION=true Rscript -e 'devtools::test(stop_on_failure = TRUE)'
 
 # Turn on the pre-commit hook
 hooks:

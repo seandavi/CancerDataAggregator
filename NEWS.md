@@ -1,3 +1,13 @@
+# CancerDataAggregator 0.99.1
+
+* `cda_con()` downloads a CDA release, checks it and keeps it in a cache. The
+  first release is `"2026-12"`. Use `files = TRUE` to open the file tables too,
+  and `path` for a local snapshot. **Breaking:** the first argument is now the
+  release, not a path.
+* `cda_files()` finds the files of a set of subjects.
+* `cda_release()` gives the version of each source commons.
+* `cda_tables()` and `cda_columns()` include descriptions.
+
 # CancerDataAggregator 0.99.0
 
 * `cda_con()` opens a directory of CDA Parquet tables as a DuckDB connection.

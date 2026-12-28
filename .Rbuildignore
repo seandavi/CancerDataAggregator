@@ -12,6 +12,7 @@
 ^docs$
 ^site$
 ^experiments$
+^etl$
 ^check$
 ^vignettes/\.quarto$
 ^vignettes/.*_files$
