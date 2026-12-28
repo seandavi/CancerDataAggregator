@@ -108,8 +108,10 @@ extra <- duplicated(samples$sample_submitter_id)
 message(sum(extra), " further RNA files of the same samples are left out")
 samples <- samples[!extra, ]
 # Clark et al. (2019, STAR Methods) removed this normal sample because its RNA
-# and protein do not match. Here too, it agrees least of all samples.
-samples <- samples[samples$aliquot_submitter_id != "CPT0012090003", ]
+# and protein do not match.
+mismatch <- samples$aliquot_submitter_id == "CPT0012090003"
+stopifnot(sum(mismatch) == 1L) # its identifier has not changed
+samples <- samples[!mismatch, ]
 pdc_ids <- ids[ids$upstream_source == "PDC", ]
 samples <- merge(samples, pdc_ids, by.x = "case_id", by.y = "upstream_id")
 samples <- data.frame(

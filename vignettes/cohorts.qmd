@@ -131,9 +131,8 @@ n_both <- members |>
     dplyr::semi_join(who, by = "subject_id") |>
     dplyr::count() |>
     dplyr::pull(n)
-n_target
-n_both
 n_human <- sum(per_subject$species == "human")
+dplyr::mutate(n_target, in_our_group = n_both)
 ```
 
 `r n_both` of the `r n_human` people are in TARGET-OS. No subject of the project

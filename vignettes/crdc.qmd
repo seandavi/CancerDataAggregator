@@ -82,9 +82,9 @@ Read the counts with three things in mind.
 
 - **They overlap.** A subject with sequencing and images is counted in two rows.
 - **GC has the most subjects.** It takes studies that do not fit elsewhere, so
-  it is not one kind of data. It was called the Cancer Data Service (CDS) until
-  2025. Its [release notes](https://github.com/CBIIT/CDS-Data-Releases) record
-  the new name with version 4.0.0 (April 2025). Older papers use the old one.
+  it is not one kind of data. Older papers call it the Cancer Data Service (CDS).
+  Its [release notes](https://github.com/CBIIT/CDS-Data-Releases) record the new
+  name with version 4.0.0, in April 2025.
 - **CDA does not include PSDC.** NCI's [PSDC
   page](https://datacommons.cancer.gov/repository/population-science-data-commons)
   says its portal describes whole studies, not individual participants.
@@ -461,8 +461,9 @@ To find a subject's files, follow `subject` → `file_subject` → `file`.
 `cda_files()` does this join for you.
 
 `cda_tables()` gives the size and meaning of the seven tables loaded by default.
-Its description of `subject` is too narrow: not every subject is a patient or a
-dog.
+This release describes `subject` too narrowly, because not every subject is a
+patient or a dog. Published releases are not edited, so the wording changes with
+the next one.
 
 ```{r}
 #| label: tables
@@ -555,7 +556,8 @@ folder of `.dcm` files. One exam can have several series. A series row's `size`
 is the total, its `file_id` is the folder name, and `drs_count` says how many
 DRS objects it has. CDA notes that IDC's
 series identifiers can change between IDC versions. So do not count "files"
-across commons as if they were the same unit.
+across commons as if they were the same unit. GDC's index files (BAI, TBI) have
+rows too, but GDC itself lists them only under their parent file.
 
 In this release, `file_type` holds a number such as `2348` instead of a name,
 for the files of GDC, IDC and GC that have a value. CDA's API returns the same

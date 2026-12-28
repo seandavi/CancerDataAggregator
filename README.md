@@ -37,7 +37,7 @@ con <- cda_con("2026-12") # downloads the release once, then uses the cache
 cda_tables(con)
 
 # Subjects with records in the genomic (GDC), proteomic (PDC) and imaging (IDC)
-# commons. Check their files before you call it a cohort with all three data types.
+# repositories. Check their files before you call it a cohort with all three data types.
 cda_tbl(con, "subject") |>
     dplyr::filter(subject_data_at_gdc, subject_data_at_pdc, subject_data_at_idc) |>
     dplyr::collect()
@@ -70,7 +70,7 @@ and can be used from Python or SQL too.
 - [experiments/](https://github.com/seandavi/CancerDataAggregator/tree/devel/experiments): dated, rerunnable experiments, each with its findings
 
 CDA's metadata has no explicit license that we could find. If you use it, credit
-CDA and the source commons.
+CDA and the source repositories.
 
 ## Contributing
 

@@ -49,19 +49,11 @@ BiocManager::install("seandavi/CancerDataAggregator")
 
 ## Open a release
 
-Name the release you want. The first call downloads it, and later calls use the
-copy in your cache.
+`cda_con("2026-12")` opens a real release. The first call downloads it (about 12
+MB), and later calls use the copy in your cache. We do that in the last section.
 
-```{r}
-#| label: open-release
-#| eval: false
-library(CancerDataAggregator)
-con <- cda_con("2026-12")
-```
-
-We start with a small example that comes with the package and works offline. It
-has the layout of a real release, but **its subjects are invented**. The last
-section repeats the steps on real data.
+First, a small example that comes with the package and works offline. It has the
+layout of a real release, but **its subjects are invented**.
 
 ```{r}
 #| label: open
@@ -132,7 +124,8 @@ Two things to notice:
 
 - **The kind of tumor and the place are separate columns.** There is no "lung
   adenocarcinoma". It is an `"Adenocarcinoma"` observed in the `"lung"`.
-- **Case and spelling matter.** Stages include both `"Stage II"` and `"Stage 2"`.
+- **Case and spelling matter.** Count `stage` the same way and you find both
+  `"Stage II"` and `"Stage 2"`.
 
 ```{r}
 #| label: lung
@@ -204,19 +197,9 @@ Check `access` before you plan an analysis. `open` files need no approval. For
 an application to the National Institutes of Health. A missing value does not
 mean open.
 
-This package does not download the files. What you need depends on the commons:
-
-- **GDC:** `file_id` is the GDC file UUID, which GenomicDataCommons and the GDC
-  Data Transfer Tool take. Index files (BAI, TBI) are the exception, because GDC
-  lists them only under their parent file.
-- **GC and CTDC:** `file_id` starts with `dg.4DFC/`. `drs_id` is the same
-  identifier without it.
-- **IDC:** each row is a series, which is a set of images from one scan or slide.
-  `file_id` is the name of its folder in IDC's public storage. `drs_id` is missing
-  when a series has several images.
-- **Any commons:** `drs_id` is a permanent identifier. Look it up at
-  `https://nci-crdc.datacommons.io/ga4gh/drs/v1/objects/<drs_id>` to learn what
-  the file is and where it is kept.
+This package does not download the files. Each repository has its own tool for
+that, and `file_id` is what most of them take. The section "From identifiers to
+data" of `vignette("crdc")` lists the identifier and tool for each one.
 
 ## Use SQL
 

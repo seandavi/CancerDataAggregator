@@ -64,10 +64,7 @@ release `2026-12` on your computer. The first run downloads it (about 12 MB).
 library(CancerDataAggregator)
 library(ggplot2)
 con <- cda_con("2026-12")
-cda_release(con)
 ```
-
-The table shows the version of each commons behind this release.
 
 ### Join 1: from the study to its subjects
 
@@ -247,33 +244,9 @@ anything from the commons. This section shows the main requests. They are not
 run here. The full script, with all the matching, is
 `system.file("scripts", "make-kidney-data.R", package = "CancerDataAggregator")`.
 
-RNA comes from GDC. We send it the GDC identifiers from `subject_upstream` and
-ask for open gene count files made with the STAR aligner.
-
-```{r}
-#| label: fetch-rna
-#| eval: false
-gdc_cases <- cda_tbl(con, "subject_upstream") |>
-    dplyr::semi_join(patients, by = "subject_id") |>
-    dplyr::filter(upstream_field == "case.case_id") |>
-    dplyr::pull(upstream_id)
-rna_files <- GenomicDataCommons::files() |>
-    GenomicDataCommons::filter(
-        cases.case_id %in% gdc_cases &
-            data_type == "Gene Expression Quantification" &
-            analysis.workflow_type == "STAR - Counts" &
-            access == "open"
-    ) |>
-    GenomicDataCommons::select(c("file_id", "cases.samples.submitter_id")) |>
-    GenomicDataCommons::results_all()
-
-# Download and read one file; the script does this for every sample
-path <- tempfile()
-httr2::request("https://api.gdc.cancer.gov/data") |>
-    httr2::req_url_path_append(rna_files$file_id[1]) |>
-    httr2::req_perform(path = path)
-star <- utils::read.delim(path, comment.char = "#")
-```
+RNA comes from GDC: open gene count files from its `STAR - Counts` workflow, one
+for each sample. The section "Use your own GDC files" of `vignette("bioconductor")`
+shows how to find, check and download them.
 
 Protein comes from PDC, through its GraphQL interface. One query returns a
 matrix of proteins by aliquot (a portion of a sample). A second says which
@@ -333,7 +306,7 @@ genes such as *CA9*, and 1,000 other protein-coding genes drawn at random. The
 random genes are our `background` for comparison. No gene in the subset is
 encoded by mitochondrial DNA.
 
-`kidney$provenance` records where the measurements came from. The CDA release
+`k$provenance` records where the measurements came from. The CDA release
 dates only the metadata, so the download date and source versions are kept too.
 
 ```{r}
@@ -437,7 +410,7 @@ The two measurements are on different scales:
 
 So a difference of 1 means that the protein ratio doubled, or that TPM *plus
 one* doubled. TPM going from 1 to 3 counts as 1. Some protein values are
-missing: `r sprintf("%.0f%%", 100 * mean(is.na(protein)))` of all cells.
+missing: `r sprintf("%.0f%%", 100 * mean(is.na(protein)))` of the matrix.
 
 For each patient we subtract normal from tumor. If a patient lacks the protein
 change for a gene, we drop their RNA change too, so both summaries use the same
@@ -539,8 +512,9 @@ ggplot(kept, aes(rna, protein, color = pathway, shape = pathway)) +
 ```
 
 *CA9*, *VEGFA* (which drives blood vessel growth) and *SLC2A1* (a glucose
-transporter) rise strongly, as one expects when HIF is on. Most blue OXPHOS
-genes sit below the line.
+transporter) rise strongly, as one expects when HIF is on. The dashed line
+marks an equal change in RNA and protein. Most blue OXPHOS genes sit below it:
+their protein fell more than their RNA.
 
 ## A test that respects the pairs
 
@@ -684,12 +658,13 @@ ggplot(
     theme_minimal()
 ```
 
-Glycolysis genes agree better than background genes. Many OXPHOS genes show
+Each dot is a gene. Glycolysis genes agree better than background genes. Many OXPHOS genes show
 almost no relation, or a slightly negative one.
 
 Two genes show what this looks like. *CA9* is the familiar HIF target. For
 contrast we take a middle-ranked measured NDUF gene. These encode subunits of
-complex I, the first enzyme of the OXPHOS chain.
+complex I, the first enzyme of the OXPHOS chain. Each dot is a tumor, and the two
+panels have different axis ranges.
 
 ```{r}
 #| label: fig-two-genes
