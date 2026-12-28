@@ -68,8 +68,8 @@ from. The sample identifiers come from the source commons.
 
 ![Where each part of a `MultiAssayExperiment` comes from. Solid arrows start at
 CDA. Dashed arrows carry what only the source commons know. The packaged data was
-fetched by PDC study and GDC case identifiers. The last part of this article
-finds RNA files by `file_id`.](figures/cda-to-bioc.svg){fig-alt="The CDA tables subject,
+fetched by PDC study and GDC case identifiers. The optional GDC section uses
+`file_id`.](figures/cda-to-bioc.svg){fig-alt="The CDA tables subject,
 observation and subject_upstream feed colData, one row per patient. The source
 table feeds metadata. CDA file identifiers lead to GDC data files, and the PDC
 study identifier leads to the PDC protein matrix. These give the experiments,
@@ -650,7 +650,7 @@ ca9 <- long |>
     )
 ```
 
-The plot shows every sample. A line joins the two samples of a patient, so you
+A line joins the two samples of a patient, so you
 can see whether the change from normal to tumor holds patient by patient.
 
 ```{r}
@@ -913,7 +913,7 @@ some identifiers repeat without it.
 
 ## Which container for which data
 
-CRDC holds much more than RNA and protein. This table is a starting point. We
+CRDC holds much more than RNA and protein. We
 checked that each function exists in the current release of its package. We did
 not try them all on CRDC files.
 
