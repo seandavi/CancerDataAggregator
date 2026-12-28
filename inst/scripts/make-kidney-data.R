@@ -95,6 +95,9 @@ samples <- merge(
     by.y = "sample_id"
 )
 samples <- samples[!duplicated(samples$sample_submitter_id), ]
+# Clark et al. (2019, STAR Methods) removed this normal sample because its RNA
+# and protein do not match. Here too, it agrees least of all samples.
+samples <- samples[samples$aliquot_submitter_id != "CPT0012090003", ]
 samples <- merge(samples, ids, by.x = "case_id", by.y = "upstream_id")
 samples <- data.frame(
     sample_id = samples$sample_submitter_id,
