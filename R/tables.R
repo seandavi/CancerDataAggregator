@@ -68,7 +68,7 @@ cda_tbl <- function(con, table) {
 
 .check_table <- function(con, table) {
     known <- DBI::dbListTables(con)
-    if (!is.character(table) || length(table) != 1L || table %notin% known) {
+    if (!is.character(table) || length(table) != 1L || !table %in% known) {
         stop(
             "`table` must be one of: ",
             paste(known, collapse = ", "),

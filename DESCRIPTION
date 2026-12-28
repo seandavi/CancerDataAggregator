@@ -17,7 +17,7 @@ License: MIT + file LICENSE
 URL: https://seandavi.github.io/CancerDataAggregator/,
     https://github.com/seandavi/CancerDataAggregator
 BugReports: https://github.com/seandavi/CancerDataAggregator/issues
-Depends: R (>= 4.6.0)
+Depends: R (>= 4.5.0)
 Imports:
     DBI,
     dbplyr,

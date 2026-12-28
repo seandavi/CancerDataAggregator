@@ -1,4 +1,5 @@
 # Jarl (https://jarl.etiennebacher.com) lints R code, including vignettes.
 # Layout is Air's job (air.toml).
 [lint]
-extend-select = ["DPLYR", "TESTTHAT"]
+# The DPLYR rules would need R and dplyr installed in the CI lint job.
+extend-select = ["TESTTHAT"]

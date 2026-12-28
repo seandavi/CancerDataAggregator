@@ -14,7 +14,7 @@ Bug reports, questions about the data and pull requests are all welcome.
 
 ## Setup
 
-You need R 4.6 or later, [Quarto](https://quarto.org),
+You need R 4.5 or later, [Quarto](https://quarto.org),
 [just](https://just.systems) and [uv](https://docs.astral.sh/uv/), which runs
 the [Air](https://posit-dev.github.io/air/) formatter and the
 [Jarl](https://jarl.etiennebacher.com) linter.
