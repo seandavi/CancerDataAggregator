@@ -51,6 +51,8 @@
 #' Code (Anthropic), under the direction of the maintainer, who is responsible
 #' for the package.
 #'
+#' Assisted-by: Claude (Anthropic)
+#'
 #' @examples
 #' con <- cda_con(path = cda_example())
 #' cda_tables(con)

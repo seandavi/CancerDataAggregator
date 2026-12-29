@@ -1,3 +1,7 @@
+# CancerDataAggregator 0.99.3
+
+* `?cda_con` and the getting started article state the terms of the metadata.
+
 # CancerDataAggregator 0.99.2
 
 * `?CancerDataAggregator` explains what the package is for and where to start.

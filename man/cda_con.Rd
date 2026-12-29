@@ -46,6 +46,13 @@ The snapshots are unofficial copies, made from CDA's public API.
 \code{cda_example()} gives the path to a small snapshot that comes with the
 package. It has the layout of a real one, but its subjects are invented.
 }
+\section{Terms of use}{
+
+We found no explicit license for CDA's metadata. The package's MIT license
+covers its code, not the metadata. If you use the metadata, credit CDA and
+the source commons. Data files have the terms of the commons that hold them.
+}
+
 \examples{
 con <- cda_con(path = cda_example())
 cda_tables(con)

@@ -13,6 +13,11 @@
 #' `cda_example()` gives the path to a small snapshot that comes with the
 #' package. It has the layout of a real one, but its subjects are invented.
 #'
+#' @section Terms of use:
+#' We found no explicit license for CDA's metadata. The package's MIT license
+#' covers its code, not the metadata. If you use the metadata, credit CDA and
+#' the source commons. Data files have the terms of the commons that hold them.
+#'
 #' @param release `character(1)`. The CDA release, as year and month. The
 #'     default changes with the package version, so name the release in code
 #'     that must be reproducible.
