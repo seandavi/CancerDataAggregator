@@ -68,6 +68,8 @@ them all.
 Most of the code and documentation was written by an AI coding agent, Claude
 Code (Anthropic), under the direction of the maintainer, who is responsible
 for the package.
+
+Assisted-by: Claude (Anthropic)
 }
 
 \examples{
